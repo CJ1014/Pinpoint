@@ -201,10 +201,12 @@ model-minutes and E01 at ≤ 50, in two attended sessions, with a hard cap of 60
 - **The push was refused** (HTTP 403) by this session's git proxy, which only permits the working
   branch. It was not retried, per policy.
 - The remote has no archive tag: checked with `git ls-remote --tags origin` this round.
-- CJ's commands are in `docs/archive/LEGACY_MAIN.md`:
+- CJ's commands, with checks before and after, are in `docs/archive/LEGACY_MAIN.md` (lines 50–55):
   ```powershell
-  git fetch origin
-  git tag -a archive/main-2026-05-09 ea77d96a559762384a1a3aaea50470833f6634ee -m "Archive of main before Halfspace"
+  git fetch origin main
+  git rev-parse origin/main          # must print ea77d96a559762384a1a3aaea50470833f6634ee
+  git ls-remote origin "refs/tags/archive/*"   # must print nothing
+  git tag -a archive/main-2026-05-09 ea77d96a559762384a1a3aaea50470833f6634ee -m "Legacy main (Groq/Gemini chat app + PWA), archived by Halfspace Round 1; tagged in Round 3 per decision D7"
   git push origin archive/main-2026-05-09
   ```
 
@@ -228,7 +230,7 @@ model-minutes and E01 at ≤ 50, in two attended sessions, with a hard cap of 60
    - run `scripts\setup_wsl_sandbox.ps1`, then `scripts\validate_windows.py`
    - until then, PinPoint on Windows cannot execute generated code
 2. **E00 and E01 on the laptop:** follow `E00_E01_INSTRUCTIONS.md`, ≤ 95 model-minutes in total.
-3. **Archive tag push:** CJ runs the three commands in §14.
+3. **Archive tag push:** CJ runs the commands in §14.
 4. **Revoke the two API keys** pasted into an earlier conversation, at the provider consoles.
 
 ### Risks
