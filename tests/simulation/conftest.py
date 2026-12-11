@@ -22,6 +22,11 @@ def clean_state():
     approval.reset_for_tests()
     CM.reset_providers()
     permissions.set_profile(permissions.AUTONOMOUS, source=permissions.HUMAN)
+    # Gate 0: code execution, installs, deletes and messages always need CJ's
+    # approval, even under AUTONOMOUS. These tests are about planning and
+    # recovery, so CJ is modelled as approving; tests about refusal install
+    # their own hook, and policy is tested in tests/test_boundary.py.
+    approval.set_hook(lambda req: True)
     yield
     emergency_stop.reset_for_tests()
     approval.reset_for_tests()

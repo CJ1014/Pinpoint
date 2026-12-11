@@ -11,8 +11,11 @@ from html.parser import HTMLParser
 
 import httpx
 
-OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "output")
-ROOT_DIR = os.path.dirname(__file__)
+ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
+# PINPOINT_HOME relocates all runtime state (tests point it at a temp dir so they
+# never write into the repository's output/ or memory.json).
+_STATE_HOME = os.environ.get("PINPOINT_HOME") or ROOT_DIR
+OUTPUT_DIR = os.path.join(_STATE_HOME, "output")
 
 # v3 subsystems (security, action verification, communication, monitoring).
 # Guarded so a problem in the new layer can never stop the existing agent.
@@ -20,13 +23,22 @@ try:
     from pinpoint import integration as _v3
 except Exception:  # pragma: no cover - defensive
     _v3 = None
+
+# The authorization boundary is NOT optional: if it cannot be imported, no tool
+# runs (see dispatch). This is the fail-closed half of the guard above.
+try:
+    from pinpoint.security import boundary as _boundary
+    from pinpoint.security import approval as _v3approval
+except Exception as _boundary_import_error:  # pragma: no cover - defensive
+    _boundary = None
+    _v3approval = None
 try:
     from pinpoint import toolapi as _v3tools
 except Exception:  # pragma: no cover - defensive
     _v3tools = None
 
 _running_servers = {}  # port -> thread
-MEMORY_FILE = os.path.join(os.path.dirname(__file__), "memory.json")
+MEMORY_FILE = os.path.join(_STATE_HOME, "memory.json")
 MEMORY_CATEGORIES = ("skills", "lessons", "mistakes", "ideas", "projects", "preferences", "dislikes", "experiments", "reflections")
 MAX_PER_CATEGORY = 20
 
@@ -66,37 +78,60 @@ def _audit_decision(action: str, detail: object, decision: str, reason: str = ""
         pass
 
 
-# ── Stage 3: guardrails & humans-on-the-loop ────────────────────────────────
-# Policy mode via env PINPOINT_APPROVAL:
-#   smart  (default) — preserve autonomous behavior, but ALWAYS block self-source
-#                      edits outside an explicit /dev session; audit everything.
-#   ask              — every dangerous action requires human approval (hook).
-#   allow            — permit all dangerous actions (audited). Full trust.
-#   deny             — block all dangerous actions (audited). Unattended-hardened.
-_approval_mode = os.environ.get("PINPOINT_APPROVAL", "smart").strip().lower()
+# ── Authorization (Gate 0) ───────────────────────────────────────────────────
+# Every tool call goes through pinpoint.security.boundary.authorize(), which is
+# fail-closed and shared with the v3 Executor. This module only:
+#   * installs the human-facing approval hook,
+#   * tells the boundary whether this is a /dev session,
+#   * tells the boundary where relative paths resolve and what the sandbox is.
+#
+# PINPOINT_APPROVAL (set by the human, not the model):
+#   ask   (default) — consequential actions need explicit human approval.
+#   smart           — retired; behaves exactly like ask. It used to auto-approve
+#                     dangerous tools, which the Round 1 audit found unacceptable.
+#   allow           — retired; behaves exactly like ask. Use narrow, revocable
+#                     grants (scripts/pinpoint_permissions.py) instead.
+#   deny            — consequential actions are refused without asking.
+_approval_mode = os.environ.get("PINPOINT_APPROVAL", "ask").strip().lower()
 _dev_mode_active = False        # set by agent.run() each session
 _approval_hook = None           # callable(desc, risk, preview, two_step) -> bool
 _session_order = ""             # what CJ asked for this session (context for audit)
 
-# PinPoint's own source — editing these is the highest-risk action.
+# PinPoint's own source — kept for callers that ask "is this a self-edit?".
 _SOURCE_FILES = {"agent.py", "tools.py", "main.py", "pinpoint_state.py", "viewer.html"}
-_DANGEROUS_TOOLS = {"modify_own_source", "run_shell", "pip_install",
-                    "delete_file", "write_anywhere",
-                    # v3: anything that reaches a real person or costs money.
-                    "send_message", "send_email", "make_call"}
-_MODERATE_TOOLS = {"write_file", "run_python", "run_tests", "run_gui", "start_server",
-                   "type_text", "press_key"}
+
+
+def _boundary_resolve(tool_name: str, raw: str) -> str:
+    """Resolve a tool's path parameter exactly as the tool itself will."""
+    if tool_name in ("write_anywhere", "delete_file"):
+        return raw if os.path.isabs(raw) else os.path.join(OUTPUT_DIR, raw)
+    if tool_name in ("read_anywhere",):
+        return raw if os.path.isabs(raw) else os.path.abspath(raw)
+    return _safe_path(raw)
+
+
+if _boundary is not None:
+    _boundary.configure(repo_root=ROOT_DIR, sandbox_roots=lambda: [OUTPUT_DIR],
+                        resolver=_boundary_resolve)
 
 
 def set_dev_mode(flag: bool) -> None:
     global _dev_mode_active
     _dev_mode_active = bool(flag)
+    if _boundary is not None:
+        _boundary.set_dev_mode(_dev_mode_active)
 
 
 def set_approval_hook(fn) -> None:
-    """Install a human-approval callback. fn(desc, risk, preview, two_step) -> bool."""
+    """Install a human-approval callback. fn(desc, risk, preview, two_step) -> bool.
+
+    The callback must return the literal ``True`` to approve; anything else
+    (False, None, a string, an exception, a timeout) is a denial.
+    """
     global _approval_hook
     _approval_hook = fn
+    if _v3approval is not None:
+        _v3approval.set_legacy_hook(fn)
 
 
 def set_session_order(order: str) -> None:
@@ -105,116 +140,36 @@ def set_session_order(order: str) -> None:
 
 
 def _targets_own_source(tool_name: str, inp: dict) -> bool:
-    """True if this call would write to / delete one of PinPoint's own source files."""
-    if tool_name == "modify_own_source":
+    """True if this call would write to / delete part of PinPoint itself."""
+    if _boundary is None:
         return True
-    if tool_name in ("write_file", "write_anywhere", "delete_file"):
-        raw = inp.get("filename") or inp.get("path") or ""
-        if not raw:
-            return False
-        base = os.path.basename(str(raw)).lower()
-        if base in _SOURCE_FILES:
-            # Confirm it actually resolves into the Pinpoint root, not a same-named
-            # file inside the project's output folder.
-            try:
-                resolved = raw if os.path.isabs(raw) else _safe_path(raw)
-                if os.path.abspath(os.path.dirname(resolved)) == os.path.abspath(ROOT_DIR):
-                    return True
-            except Exception:
-                return True  # err on the side of caution
-            # write_anywhere with a bare source filename is ambiguous — treat as risky
-            if tool_name == "write_anywhere":
-                return True
-    return False
-
-
-def _risk_level(tool_name: str, inp: dict) -> str:
-    """Categorize a tool call: 'dangerous' | 'moderate' | 'safe'."""
-    if tool_name in _DANGEROUS_TOOLS or _targets_own_source(tool_name, inp):
-        return "dangerous"
-    if tool_name in _MODERATE_TOOLS:
-        return "moderate"
-    return "safe"
+    try:
+        cat, _ = _boundary.classify(tool_name, inp if isinstance(inp, dict) else {})
+        return cat == _boundary.SELF_MODIFICATION
+    except Exception:
+        return True
 
 
 def _guardrail(tool_name: str, inp: dict):
     """Return None to allow the call, or a refusal string to block it.
-    Enforces the approval policy and the unrequested-self-edit guard."""
-    risk = _risk_level(tool_name, inp)
-    if risk != "dangerous":
-        return None  # safe/moderate run freely (still audited by dispatch)
 
-    is_self_edit = (tool_name == "modify_own_source") or _targets_own_source(tool_name, inp)
-
-    # Hard guard: self-modifying source outside an explicit /dev session is never
-    # legitimate — this is the "unrequested action" teeth. Block in every mode.
-    if is_self_edit and not _dev_mode_active:
-        _audit_decision(tool_name, inp, "BLOCKED", "self-source edit outside /dev (unauthorized)")
-        return (
-            "BLOCKED BY GUARDRAIL: editing PinPoint's own source is only allowed in an "
-            "explicit /dev session. This was not requested — refusing. Do something else."
-        )
-
-    if _approval_mode == "allow":
-        _audit_decision(tool_name, inp, "APPROVED", "mode=allow")
+    Thin wrapper over the shared boundary; fails closed if it is unavailable.
+    """
+    if _boundary is None:
+        _audit_decision(tool_name, inp, "BLOCKED", "authorization boundary unavailable")
+        return ("BLOCKED BY AUTHORIZATION BOUNDARY: the security layer failed to load, "
+                "so no tool can run. Tell CJ.")
+    auth = _boundary.authorize(tool_name, inp, caller="tools.dispatch",
+                               goal=_session_order)
+    if auth.allowed:
+        if auth.category or auth.approval != "not_required":
+            _audit_decision(tool_name, inp, "APPROVED",
+                            f"{auth.rule}: {auth.reason}")
         return None
+    _audit_decision(tool_name, inp, "BLOCKED" if auth.approval == "not_required" else "DENIED",
+                    f"{auth.rule}: {auth.reason}")
+    return auth.refusal()
 
-    if _approval_mode == "deny":
-        _audit_decision(tool_name, inp, "DENIED", "mode=deny")
-        return f"BLOCKED BY GUARDRAIL: '{tool_name}' is a dangerous action and approval mode is 'deny'."
-
-    if _approval_mode == "ask":
-        return _seek_approval(tool_name, inp, risk, is_self_edit)
-
-    # smart (default): self-edits inside /dev may require approval if a hook exists;
-    # other dangerous ops are permitted (so normal builds aren't crippled) but audited.
-    if is_self_edit:
-        if _approval_hook is not None:
-            return _seek_approval(tool_name, inp, risk, two_step=True)
-        _audit_decision(tool_name, inp, "APPROVED", "mode=smart dev self-edit")
-        return None
-    _audit_decision(tool_name, inp, "APPROVED", "mode=smart dangerous op")
-    return None
-
-
-def _seek_approval(tool_name: str, inp: dict, risk: str, two_step: bool = False):
-    """Ask the human via the installed hook. No hook / timeout / refusal -> deny."""
-    if _approval_hook is None:
-        _audit_decision(tool_name, inp, "DENIED", "approval required, no human available")
-        return (
-            f"BLOCKED BY GUARDRAIL: '{tool_name}' needs human approval but no one is "
-            f"available to approve it right now. Choose a different approach."
-        )
-    # Build a human-readable preview.
-    if tool_name == "run_shell":
-        desc = f"run a shell command: {inp.get('command', '')[:200]}"
-        preview = inp.get("command", "")
-    elif tool_name == "modify_own_source":
-        desc = f"edit its own source file {inp.get('filename', '?')} ({inp.get('reason', '')[:80]})"
-        preview = (inp.get("new_content", "") or "")[:1500]
-    elif tool_name in ("write_file", "write_anywhere"):
-        tgt = inp.get("filename") or inp.get("path") or "?"
-        desc = f"write to {tgt}"
-        preview = (inp.get("content", "") or "")[:1500]
-    elif tool_name == "delete_file":
-        desc = f"delete {inp.get('path', '?')}"
-        preview = ""
-    elif tool_name == "pip_install":
-        desc = f"pip install {inp.get('package', '?')}"
-        preview = ""
-    else:
-        desc = f"perform {tool_name}"
-        preview = str(inp)[:500]
-    try:
-        approved = bool(_approval_hook(desc, risk, preview, two_step))
-    except Exception as e:
-        _audit_decision(tool_name, inp, "DENIED", f"approval hook error: {e}")
-        return f"BLOCKED BY GUARDRAIL: approval failed ({e}). Not executing '{tool_name}'."
-    if approved:
-        _audit_decision(tool_name, inp, "APPROVED", "human approved")
-        return None
-    _audit_decision(tool_name, inp, "DENIED", "human declined")
-    return f"BLOCKED BY GUARDRAIL: you (the human) declined '{tool_name}'. Pick another approach."
 
 # ── Speech queue — one thread, one voice at a time ──────────────────────────
 _speech_queue: _queue_mod.Queue = _queue_mod.Queue()
@@ -3949,15 +3904,8 @@ def dispatch(tool_name: str, tool_input: dict) -> str:
             tool_input["filename"] = os.path.basename(tool_input.pop("file_path"))
         tool_name = canonical
 
-    # v3: hard limits first — emergency stop and RED actions. No mode, profile,
-    # or grant overrides these, so they are checked before v2's approval logic.
-    if _v3 is not None:
-        blocked = _v3.hard_block(tool_name, tool_input)
-        if blocked is not None:
-            _audit_decision(tool_name, tool_input, "BLOCKED", "v3 hard limit")
-            return blocked
-
-    # Stage 3: guardrail check before any dangerous action executes.
+    # The authorization boundary: emergency stop, hard limits, consequential-
+    # action approval, narrow grants. Fail-closed; nothing below runs without it.
     refusal = _guardrail(tool_name, tool_input)
     if refusal is not None:
         return refusal

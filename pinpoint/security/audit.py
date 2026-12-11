@@ -96,7 +96,8 @@ def record(
     }
     if extra:
         entry.update(redact(extra))
-    jsonstore.append_jsonl(_log_path(), entry)
+    if not jsonstore.append_jsonl(_log_path(), entry):
+        entry["_write_failed"] = True
     return entry
 
 

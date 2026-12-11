@@ -142,7 +142,7 @@ def test_reasoning_tool_error_is_detected():
 
 # ── Executor: policy enforcement ──────────────────────────────────────────────
 
-def test_executor_runs_and_verifies(tmp_path):
+def test_executor_runs_and_verifies(tmp_path, cj_approves):
     target = tmp_path / "out.txt"
 
     def dispatch(tool, params):
@@ -191,7 +191,7 @@ def test_executor_proceeds_after_approval(tmp_path):
     assert res.status == R.SUCCESS and res.approval == "approved"
 
 
-def test_executor_reports_missing_capability(monkeypatch):
+def test_executor_reports_missing_capability(monkeypatch, cj_approves):
     monkeypatch.setattr(capabilities, "probe",
                         lambda req: (False, "pyautogui is not installed"))
     called = []
@@ -200,7 +200,7 @@ def test_executor_reports_missing_capability(monkeypatch):
     assert "pyautogui" in res.error
 
 
-def test_missing_capability_suggests_a_workaround(monkeypatch):
+def test_missing_capability_suggests_a_workaround(monkeypatch, cj_approves):
     monkeypatch.setattr(capabilities, "probe", lambda req: (False, "no graphical display"))
     res = make(lambda t, p: "ok").execute("run_gui", {"filename": "a.py"})
     assert "headless" in res.error
@@ -229,7 +229,7 @@ def test_tool_timeout_is_unverified_not_failed():
     assert "may still be running" in res.error
 
 
-def test_timeout_that_still_landed_is_a_success(tmp_path):
+def test_timeout_that_still_landed_is_a_success(tmp_path, cj_approves):
     """If the effect is confirmed despite the timeout, say so."""
     import threading
     import time
@@ -246,7 +246,7 @@ def test_timeout_that_still_landed_is_a_success(tmp_path):
     assert res.status == R.SUCCESS
 
 
-def test_timeout_warns_against_a_blind_retry():
+def test_timeout_warns_against_a_blind_retry(cj_approves):
     import time
 
     res = make(lambda t, p: time.sleep(2)).execute(
@@ -274,7 +274,7 @@ def test_audit_captures_the_block_reason():
     assert entry["error"]
 
 
-def test_side_effects_are_recorded():
+def test_side_effects_are_recorded(cj_approves):
     res = make(lambda t, p: "x").execute("delete_file", {"path": "a"})
     assert "irreversible" in res.side_effects
 

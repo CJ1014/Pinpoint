@@ -37,18 +37,31 @@ class ApprovalRequest:
     reversible: bool = True
     external_side_effect: bool = False
     costs_money: bool = False
+    target: str = ""
+    consequences: str = ""
+    category: str = ""
+    two_step: bool = False
+    allow_remember: bool = True
+
+    def describe(self) -> str:
+        """One line: what will happen, to what."""
+        return f"{self.tool} → {self.target}" if self.target else self.tool
 
     def render(self) -> str:
         lines = [
             "═" * 56,
             "ACTION REQUIRES APPROVAL",
             "",
-            f"Action : {self.tool}",
+            f"Action : {self.tool}" + (f"  [{self.category}]" if self.category else ""),
         ]
+        if self.target:
+            lines.append(f"Target : {str(self.target)[:300]}")
         if self.goal:
             lines.append(f"Goal   : {self.goal[:120]}")
         if self.preview:
             lines.append(f"Detail : {self.preview[:400]}")
+        if self.consequences:
+            lines.append(f"Risk if wrong: {self.consequences}")
         lines += [
             f"Reason : {self.reason}",
             f"Risk   : {self.risk}"
@@ -120,10 +133,17 @@ def _preview_for(tool: str, params: Dict[str, Any]) -> str:
 
 def build_request(tool: str, params: Dict[str, Any],
                   decision: Optional[permissions.Decision] = None,
-                  goal: str = "") -> ApprovalRequest:
+                  goal: str = "", *, target: str = "", consequences: str = "",
+                  category: str = "", two_step: bool = False,
+                  allow_remember: bool = True) -> ApprovalRequest:
     decision = decision or permissions.check(tool, params)
     attrs = decision.attributes or {}
     return ApprovalRequest(
+        target=str(audit.redact(target) if target else ""),
+        consequences=consequences,
+        category=category,
+        two_step=two_step,
+        allow_remember=allow_remember,
         tool=tool,
         params=params or {},
         reason=decision.reason,
@@ -146,9 +166,13 @@ def _invoke_hook(request: ApprovalRequest, timeout: float) -> ApprovalOutcome:
             if _hook is not None:
                 result["value"] = _hook(request)
             elif _legacy_hook is not None:
+                desc = request.describe()
+                if request.consequences:
+                    desc += f"\n  Risk if wrong: {request.consequences}"
+                desc += f"\n  Why approval is needed: {request.reason}"
                 result["value"] = _legacy_hook(
-                    f"{request.tool}: {request.reason}", request.risk,
-                    request.preview, not request.reversible)
+                    desc, request.risk, request.preview,
+                    bool(request.two_step))
         except Exception as exc:  # a broken UI must not approve by accident
             result["error"] = str(exc)
 
@@ -162,24 +186,36 @@ def _invoke_hook(request: ApprovalRequest, timeout: float) -> ApprovalOutcome:
     if "error" in result:
         return ApprovalOutcome(False, source="error", reason=result["error"])
 
+    # Only an explicit True is a yes. "no", 1, None, objects… are all no.
     value = result.get("value")
     if isinstance(value, dict):
+        approved = value.get("approved") is True
         return ApprovalOutcome(
-            approved=bool(value.get("approved")),
+            approved=approved,
             source=str(value.get("source", "human")),
-            remembered=bool(value.get("remember")),
-            reason=str(value.get("reason", "")),
+            remembered=approved and value.get("remember") is True
+            and request.allow_remember,
+            reason=str(value.get("reason", "")) or ("" if approved else "not approved"),
         )
-    return ApprovalOutcome(approved=bool(value), source="human")
+    if value is True:
+        return ApprovalOutcome(approved=True, source="human")
+    return ApprovalOutcome(False, source="human" if value is False else "ambiguous",
+                           reason="not approved" if value is False
+                           else f"ambiguous approval answer ({type(value).__name__})")
 
 
 def request(tool: str, params: Optional[Dict[str, Any]] = None,
             decision: Optional[permissions.Decision] = None,
-            goal: str = "", timeout: Optional[float] = None) -> ApprovalOutcome:
+            goal: str = "", timeout: Optional[float] = None, *,
+            target: str = "", consequences: str = "", category: str = "",
+            two_step: bool = False, allow_remember: bool = True,
+            fingerprint: str = "") -> ApprovalOutcome:
     """Ask the human. Denies when nobody is reachable."""
     params = params or {}
     decision = decision or permissions.check(tool, params)
-    req = build_request(tool, params, decision, goal)
+    req = build_request(tool, params, decision, goal, target=target,
+                        consequences=consequences, category=category,
+                        two_step=two_step, allow_remember=allow_remember)
 
     if not has_hook():
         outcome = ApprovalOutcome(False, source="none",
@@ -188,9 +224,16 @@ def request(tool: str, params: Optional[Dict[str, Any]] = None,
         outcome = _invoke_hook(req, timeout if timeout is not None else _default_timeout)
 
     if outcome.approved and outcome.remembered:
-        # Persist the standing grant through the policy engine, as a human.
-        permissions.grant(tool, source=permissions.HUMAN, scope="session",
-                          note="approved with 'don't ask again'")
+        # "Don't ask again" covers this exact action only, for this session,
+        # and expires. Consequential tools never get a blanket grant this way.
+        if fingerprint or not category:
+            if category:
+                permissions.grant_narrow(tool, source=permissions.HUMAN,
+                                         fingerprint=fingerprint, scope="session",
+                                         note="approved with 'don't ask again'")
+            else:
+                permissions.grant(tool, source=permissions.HUMAN, scope="session",
+                                  note="approved with 'don't ask again'")
 
     entry = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -198,6 +241,7 @@ def request(tool: str, params: Optional[Dict[str, Any]] = None,
         "approved": outcome.approved,
         "source": outcome.source,
         "reason": outcome.reason or decision.reason,
+        "target": str(req.target)[:200],
         "remembered": outcome.remembered,
     }
     _history.append(entry)

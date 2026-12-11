@@ -223,6 +223,14 @@ class CommandWatcher(Watcher):
         self._probe = probe
 
     def probe(self) -> str:
+        # Gate 0: a recurring shell command must stop when the emergency stop is
+        # engaged — and if the stop state cannot be read, it does not run.
+        try:
+            from pinpoint.security import emergency_stop
+            if emergency_stop.is_engaged_strict():
+                return self.state or UNKNOWN
+        except Exception:
+            return self.state or UNKNOWN
         if self._probe is not None:
             return self._probe()
         try:

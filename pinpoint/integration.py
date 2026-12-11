@@ -19,12 +19,12 @@ _UNCLASSIFIED_DEFAULT = "YELLOW"
 def hard_block(tool: str, params: dict) -> Optional[str]:
     """Refusals that no approval mode, profile, or grant can override.
 
-    This is deliberately narrower than the full policy check: it adds the
-    emergency stop and RED classification on top of v2's existing guardrail,
-    without changing the approval experience for everything else.
+    Retained for callers outside ``tools.dispatch``. ``tools.dispatch`` now uses
+    :mod:`pinpoint.security.boundary`, which includes these checks and the
+    consequential-action approval. Fails closed.
     """
     try:
-        if emergency_stop.is_engaged():
+        if emergency_stop.is_engaged_strict():
             info = emergency_stop.status()
             return (f"BLOCKED: emergency stop is engaged ({info.get('reason', '')}). "
                     f"Nothing runs until CJ clears it. Stop what you're doing and "
@@ -34,8 +34,10 @@ def hard_block(tool: str, params: dict) -> Optional[str]:
         if decision.blocked:
             return (f"BLOCKED: {decision.reason}. This is a hard limit — there is no "
                     f"mode or approval that permits it. Do it a different way.")
-    except Exception:
-        return None      # a broken policy check must not block ordinary work
+    except Exception as exc:
+        # Gate 0: a broken policy check is a denial, never a pass.
+        return (f"BLOCKED: the safety check failed ({type(exc).__name__}). Nothing runs "
+                f"until it works again. Tell CJ.")
     return None
 
 

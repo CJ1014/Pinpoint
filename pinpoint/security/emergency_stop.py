@@ -56,6 +56,28 @@ def is_engaged() -> bool:
     return bool(jsonstore.read_json(_stop_file(), {}).get("engaged"))
 
 
+def is_engaged_strict() -> bool:
+    """Like :func:`is_engaged`, but fails closed.
+
+    A stop file that exists but cannot be read or parsed counts as engaged:
+    a corrupted or half-written stop must never read as "running".
+    """
+    if _flag.is_set():
+        return True
+    path = _stop_file()
+    if not os.path.exists(path):
+        return False
+    try:
+        import json
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception:
+        return True
+    if not isinstance(data, dict):
+        return True
+    return bool(data.get("engaged"))
+
+
 def status() -> dict:
     """Full stop record, or ``{"engaged": False}``."""
     if _flag.is_set():

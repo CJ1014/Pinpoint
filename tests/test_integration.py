@@ -58,11 +58,11 @@ def test_ordinary_work_still_runs():
     assert "BLOCKED" not in tools.dispatch("think", {"reasoning": "a normal thought"})
 
 
-def test_hard_block_survives_a_broken_policy_engine(monkeypatch):
-    """A failure inside the v3 check must not block ordinary v2 work."""
+def test_hard_block_fails_closed_when_the_policy_engine_breaks(monkeypatch):
+    """Gate 0: a failure inside the policy check is a denial, never a pass."""
     monkeypatch.setattr(permissions, "check",
                         lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
-    assert integration.hard_block("write_file", {"filename": "a"}) is None
+    assert "BLOCKED" in integration.hard_block("write_file", {"filename": "a"})
 
 
 # ── v3 tools are reachable through the v2 dispatch ────────────────────────────
@@ -105,13 +105,13 @@ def test_watch_rejects_an_unknown_kind(isolated_home):
                                                               "target": "x"})
 
 
-def test_send_message_without_a_provider_is_honest(isolated_home, monkeypatch):
+def test_send_message_without_a_provider_is_honest(isolated_home, monkeypatch, cj_approves):
     monkeypatch.delenv("PINPOINT_SMS_PROVIDER", raising=False)
     result = tools.dispatch("send_message", {"to": "+15551234567", "body": "hi"})
     assert "PINPOINT_SMS_PROVIDER" in result and "confirmation_id" not in result
 
 
-def test_unknown_recipient_asks_rather_than_sending(isolated_home):
+def test_unknown_recipient_asks_rather_than_sending(isolated_home, cj_approves):
     result = tools.dispatch("send_message", {"to": "Mallory", "body": "hi"})
     assert "I need to ask first" in result
 

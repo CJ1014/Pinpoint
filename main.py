@@ -1906,39 +1906,52 @@ def main() -> None:
     input_thread = threading.Thread(target=_input_listener, args=(interrupt_queue,), daemon=True)
     input_thread.start()
 
-    # Stage 3: human-on-the-loop approval for dangerous actions. Routes through the
+    # Gate 0: human approval for consequential actions. Routes through the
     # existing input queue so it never fights the listener thread for stdin.
-    # Timeout or any non-affirmative answer = denied (safe default for unattended runs).
+    # Approval requires typing a fresh random code shown only on this screen:
+    # a spoken "yes" (including PinPoint's own voice echoing through the mic),
+    # an idle thought, or text the model produced can never approve anything.
+    # Timeout or anything other than the exact code = denied.
     def _approval_hook(desc: str, risk: str, preview: str, two_step: bool) -> bool:
-        def _ask(prompt_label: str, window: float = 60.0) -> bool:
+        import secrets as _secrets
+
+        def _ask(prompt_label: str, window: float = 90.0) -> bool:
+            code = f"{_secrets.randbelow(9000) + 1000}"
             print("\n" + "=" * 60)
-            print(f"  APPROVAL NEEDED ({risk.upper()}): PinPoint wants to {desc}")
+            print(f"  APPROVAL NEEDED ({str(risk).upper()})")
+            for i, ln in enumerate(str(desc).splitlines()):
+                print(("  PinPoint wants to: " if i == 0 else "  ") + ln)
             if preview:
-                print("  --- preview ---")
+                print("  --- exact action ---")
                 for ln in preview.splitlines()[:30]:
                     print("  | " + ln)
-                print("  --- end preview ---")
-            print(f"  {prompt_label}  Type 'y' to approve, anything else to deny.")
+                print("  --- end ---")
+            print(f"  {prompt_label}")
+            print(f"  Type {code} to approve. Anything else denies.")
             print("=" * 60, flush=True)
             deadline = time.time() + window
             while time.time() < deadline:
                 try:
-                    ans = interrupt_queue.get(timeout=deadline - time.time())
+                    ans = interrupt_queue.get(timeout=max(0.0, deadline - time.time()))
                 except queue.Empty:
                     break
                 if not isinstance(ans, str):
                     continue
-                a = ans.strip().lower()
+                a = ans.strip()
                 if a.startswith("[") or not a:
                     continue  # ignore idle thoughts / ambient blanks
-                return a in ("y", "yes", "approve", "ok", "do it")
+                if a == code:
+                    print("  [approved]", flush=True)
+                    return True
+                print("  [denied]", flush=True)
+                return False
             print("  [approval timed out — denied]", flush=True)
             return False
 
         if not _ask("Approve this action?"):
             return False
         if two_step:
-            return _ask("SECOND confirmation required (self-edit). Execute?")
+            return _ask("SECOND confirmation required (PinPoint editing itself).")
         return True
 
     try:

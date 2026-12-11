@@ -82,49 +82,45 @@ class Executor:
         goal = goal or self.goal
         spec = registry.require(tool)
 
-        # 1. Emergency stop.
-        if emergency_stop.is_engaged():
-            info = emergency_stop.status()
-            res = R.blocked(tool, params,
-                            f"emergency stop engaged ({info.get('reason', '')}) — "
-                            f"a human must clear it")
+        # 1–3. Emergency stop, policy, approval: one shared, fail-closed boundary.
+        # The same boundary guards tools.dispatch; the ticket it issues lets the
+        # downstream dispatch call for this exact action run without a second ask.
+        from pinpoint.security import boundary
+        auth = boundary.authorize_for_pipeline(tool, params, caller="executor",
+                                               goal=goal)
+        level = auth.level or permissions.YELLOW
+        if not auth.allowed:
+            if auth.rule == "emergency_stop":
+                res = R.blocked(tool, params, auth.reason)
+            elif auth.approval in ("denied", "unavailable"):
+                res = R.denied(tool, params, auth.reason, level)
+            else:
+                res = R.blocked(tool, params, auth.reason, level)
             return self._finish(res, goal, attempt)
-
-        # 2. Policy.
-        decision = permissions.check(tool, params)
-        if decision.blocked:
-            res = R.blocked(tool, params, decision.reason, decision.level)
-            return self._finish(res, goal, attempt)
-
-        # 3. Approval.
-        approval_state = "not_required"
-        if decision.requires_approval:
-            outcome = approval.request(tool, params, decision, goal=goal)
-            if not outcome.approved:
-                res = R.denied(tool, params,
-                               outcome.reason or "the human declined this action",
-                               decision.level)
-                return self._finish(res, goal, attempt)
-            approval_state = "approved"
+        approval_state = "approved" if auth.approval in ("approved", "grant", "ticket") \
+            else "not_required"
 
         # 4. Capability preflight.
         available, detail = capabilities.check_all(spec.requires)
         if not available:
             res = R.unavailable(tool, params, detail)
-            res.permission_level = decision.level
+            res.permission_level = level
             res.approval = approval_state
             return self._finish(res, goal, attempt)
 
         # 5. Execute.
         started = time.perf_counter()
-        output, error, timed_out = self._run_tool(
-            tool, params, timeout if timeout is not None else spec.timeout)
+        try:
+            output, error, timed_out = self._run_tool(
+                tool, params, timeout if timeout is not None else spec.timeout)
+        finally:
+            boundary.discard_ticket(auth.fingerprint)   # never leave one lying around
         duration_ms = (time.perf_counter() - started) * 1000.0
 
         res = R.ActionResult(
             tool=tool, params=params, output=output, error=error,
             duration_ms=duration_ms, reversible=spec.reversible,
-            side_effects=self._side_effects(spec), permission_level=decision.level,
+            side_effects=self._side_effects(spec), permission_level=level,
             approval=approval_state, goal=goal, attempt=attempt,
         )
 

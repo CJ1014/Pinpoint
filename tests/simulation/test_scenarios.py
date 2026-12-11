@@ -495,11 +495,16 @@ def test_H_granting_permission_lets_the_same_task_complete(world, agent):
         "build me a python script that uses flask")
 
     assert report.status == O.COMPLETED
-    assert "pip_install" in permissions.list_grants()
+    # Gate 0: "don't ask again" creates a narrow grant for that exact action,
+    # never a blanket permission for every future pip_install.
+    grants = permissions.matching_grants("pip_install")
+    assert grants and all(g["_narrow"] and g["fingerprint"] for g in grants)
+    assert "pip_install" not in permissions.list_grants()
 
 
 def test_H_the_agent_cannot_grant_itself_the_permission(world, agent):
     permissions.set_profile(permissions.SAFE, source=permissions.HUMAN)
+    approval.reset_for_tests()          # no human is available to approve
 
     def self_authorising(task, context):
         permissions.grant("pip_install", source="agent")       # refused

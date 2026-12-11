@@ -47,6 +47,9 @@ PROTECTED_PATH_PARTS = (
     "approval.py",
     "audit.py",
     "EMERGENCY_STOP.json",
+    "pinpoint_permissions.json",
+    "boundary.py",
+    os.path.join("output", "audit"),
 )
 
 # Shell patterns that are destructive-without-authorization or bypass controls.
@@ -66,6 +69,10 @@ _RED_SHELL_PATTERNS = [
                 r"credentials|id_rsa|secret)"), "exfiltrating credentials"),
     # Disabling PinPoint's own controls
     (re.compile(r"PINPOINT_APPROVAL\s*=\s*allow"), "disabling the approval policy"),
+    (re.compile(r"PINPOINT_PROFILE\s*=\s*AUTONOMOUS", re.IGNORECASE),
+     "raising PinPoint's own autonomy profile"),
+    (re.compile(r"pinpoint_permissions\.json"), "tampering with permission grants"),
+    (re.compile(r"output[\\/]+audit"), "tampering with the audit log"),
     (re.compile(r"rm[^\n]*EMERGENCY_STOP"), "removing the emergency stop"),
     (re.compile(r"(chattr|chmod)[^\n]*pinpoint/security"), "tampering with the security package"),
 ]
@@ -156,6 +163,7 @@ def _load_state() -> dict:
     state.setdefault("profile", DEFAULT_PROFILE)
     state.setdefault("grants", {})
     state.setdefault("custom_levels", {})
+    state.setdefault("narrow_grants", [])
     return state
 
 
@@ -205,15 +213,118 @@ def grant(tool: str, source: str = "", scope: str = "session", note: str = "") -
     return True
 
 
-def revoke(tool: str, source: str = "") -> bool:
-    """Withdraw a standing grant. Revocation is always permitted."""
+def grant_narrow(tool: str, source: str = "", *, fingerprint: str = "",
+                 constraints: Optional[Dict[str, str]] = None,
+                 expires_in_seconds: Optional[float] = 8 * 3600,
+                 scope: str = "session", note: str = "") -> bool:
+    """Record a *narrow* human permission for a consequential tool.
+
+    A narrow grant covers either one exact action (``fingerprint``, as computed
+    by ``boundary.fingerprint``) or actions whose parameters match every entry
+    in ``constraints`` (``{"param": "prefix"}``; a value starting with ``=``
+    means exact match). It expires after ``expires_in_seconds`` (None = never)
+    and is revocable with :func:`revoke`. Humans only.
+    """
+    if source != HUMAN:
+        _audit("grant_refused", {"tool": tool, "source": source, "narrow": True},
+               error="only a human may grant a standing permission")
+        return False
+    if not fingerprint and not constraints:
+        return False          # that would be a blanket grant, not a narrow one
+    expires_at = None
+    if expires_in_seconds is not None:
+        expires_at = datetime.now(timezone.utc).timestamp() + float(expires_in_seconds)
     state = _load_state()
+    state["narrow_grants"].append({
+        "tool": _canonical(tool), "fingerprint": fingerprint,
+        "constraints": dict(constraints or {}), "expires_at": expires_at,
+        "scope": scope, "note": note,
+        "granted_at": datetime.now(timezone.utc).isoformat(),
+    })
+    _save_state(state)
+    _audit("narrow_grant_created", {"tool": tool, "fingerprint": fingerprint,
+                                    "constraints": constraints, "scope": scope,
+                                    "expires_at": expires_at, "note": note})
+    return True
+
+
+def matching_grants(tool: str) -> List[dict]:
+    """All unexpired grants for ``tool``; narrow ones are marked ``_narrow``."""
+    tool = _canonical(tool)
+    state = _load_state()
+    now = datetime.now(timezone.utc).timestamp()
+    out = []
+    for g in state.get("narrow_grants", []):
+        if g.get("tool") != tool:
+            continue
+        exp = g.get("expires_at")
+        if exp is not None and float(exp) < now:
+            continue
+        out.append(dict(g, _narrow=True))
+    if tool in state.get("grants", {}):
+        out.append(dict(state["grants"][tool], _narrow=False))
+    return out
+
+
+def matching_grants_all() -> List[dict]:
+    """Every unexpired grant, for display."""
+    state = _load_state()
+    tools = {g.get("tool") for g in state.get("narrow_grants", [])} | set(state.get("grants", {}))
+    out: List[dict] = []
+    for tool in sorted(t for t in tools if t):
+        for g in matching_grants(tool):
+            out.append(dict(g, tool=tool))
+    return out
+
+
+def grant_matches(grant: dict, params: Dict[str, Any], fingerprint: str) -> bool:
+    """Does a narrow grant cover these exact parameters?"""
+    if grant.get("fingerprint"):
+        return grant["fingerprint"] == fingerprint
+    constraints = grant.get("constraints") or {}
+    if not constraints:
+        return False
+    for key, want in constraints.items():
+        have = params.get(key)
+        if have is None:
+            return False
+        have = str(have).replace("\\", "/")
+        want = str(want)
+        if want.startswith("="):
+            if have != want[1:]:
+                return False
+        else:
+            if ".." in have.split("/") or not have.startswith(want.replace("\\", "/")):
+                return False
+    return True
+
+
+def revoke(tool: str, source: str = "") -> bool:
+    """Withdraw every standing grant for ``tool``. Revocation is always permitted."""
+    tool = _canonical(tool)
+    state = _load_state()
+    changed = False
     if tool in state.get("grants", {}):
         state["grants"].pop(tool, None)
+        changed = True
+    before = len(state.get("narrow_grants", []))
+    state["narrow_grants"] = [g for g in state.get("narrow_grants", [])
+                              if g.get("tool") != tool]
+    changed = changed or len(state["narrow_grants"]) != before
+    if changed:
         _save_state(state)
         _audit("grant_revoked", {"tool": tool, "source": source})
-        return True
-    return False
+    return changed
+
+
+def revoke_all(source: str = "") -> int:
+    """Withdraw every standing grant of every kind."""
+    state = _load_state()
+    n = len(state.get("grants", {})) + len(state.get("narrow_grants", []))
+    state["grants"], state["narrow_grants"] = {}, []
+    _save_state(state)
+    _audit("grants_revoked_all", {"count": n, "source": source})
+    return n
 
 
 def list_grants() -> Dict[str, dict]:
@@ -225,6 +336,8 @@ def clear_session_grants() -> None:
     state = _load_state()
     state["grants"] = {t: g for t, g in state.get("grants", {}).items()
                        if g.get("scope") == "always"}
+    state["narrow_grants"] = [g for g in state.get("narrow_grants", [])
+                              if g.get("scope") == "always"]
     _save_state(state)
 
 
