@@ -178,8 +178,11 @@ def _resolve(tool: str, raw: str) -> str:
 
 
 def _within(path: str, root: str) -> bool:
+    # normcase: Windows paths are case-insensitive, so C:\Users\CJ\PinPoint and
+    # c:\users\cj\pinpoint must compare equal. (No-op on Linux/macOS.)
     try:
-        root = os.path.realpath(root)
+        path = os.path.normcase(os.path.realpath(path))
+        root = os.path.normcase(os.path.realpath(root))
         return os.path.commonpath([path, root]) == root
     except ValueError:      # different drives on Windows
         return False
