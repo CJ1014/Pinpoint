@@ -48,6 +48,11 @@ def record_action(tool: str, params: dict, result: str) -> None:
                      result=result if isinstance(result, str) else str(result))
     except Exception:
         pass
+    try:                        # D12: one-way, opt-in, metadata only; returns nothing
+        from pinpoint import kernel_bridge
+        kernel_bridge.observe_tool_call(tool, params, result)
+    except Exception:
+        pass
 
 
 def observe(tool: str, params: dict, result: str) -> Optional[str]:
@@ -151,6 +156,11 @@ def handle_user_text(text: str) -> Dict[str, Any]:
     outcome: Dict[str, Any] = {"stopped": False, "preferences": [], "note": ""}
     if not text:
         return outcome
+    try:                        # D12: records only that CJ said something, and its length
+        from pinpoint import kernel_bridge
+        kernel_bridge.observe_user_text(text)
+    except Exception:
+        pass
 
     try:
         phrase = emergency_stop.phrase_engages(text)
@@ -225,6 +235,11 @@ def status_report() -> str:
     from pinpoint import toolapi
 
     parts = [toolapi.emergency_status(), toolapi.permission_status()]
+    try:
+        from pinpoint import kernel_bridge
+        parts.append(kernel_bridge.status_line())
+    except Exception:
+        pass
     try:
         watchers = toolapi.list_watchers()
         if "Not watching" not in watchers:

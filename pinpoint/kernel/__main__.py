@@ -8,6 +8,10 @@
         <PINPOINT_HOME>/kernel/. Installs the shadow guard before anything runs.
     python -m pinpoint.kernel status
         Summary of the stored kernel state.
+    python -m pinpoint.kernel observer on|off|status
+        CJ's switch for the read-only assistant integration (D12). Off by default.
+    python -m pinpoint.kernel observe [--ollama MODEL] [--follow SECONDS]
+        Enforced shadow run over new lines of the assistant's observation inbox.
 
 Each line of the events file is a JSON object: {"type", "source", "payload",
 optional "priority", "severity"}. The kernel only reads the file it is given.
@@ -92,6 +96,46 @@ def _shadow(args):
     print(json.dumps(k.status(), indent=1, default=str))
 
 
+def _observer(args):
+    from pinpoint import kernel_bridge as B
+    if args.action == "on":
+        cfg = B.enable(by="cj", home=args.home)
+        print("Kernel observer ON (metadata only, read-only). Inbox:", B.inbox_path(args.home))
+        print(json.dumps(cfg))
+    elif args.action == "off":
+        B.disable(home=args.home)
+        print("Kernel observer OFF.")
+    print(B.status_line(home=args.home))
+
+
+def _observe(args):
+    from pinpoint import paths
+    home = args.home or paths.home()
+    base = os.path.join(home, "kernel")
+    os.makedirs(base, exist_ok=True)
+    paths.output_dir()
+    from pinpoint.kernel import shadow
+    shadow.install([base])                                   # before anything else runs
+    from pinpoint.kernel import observe as O
+    from pinpoint.kernel.cognition import OllamaModel
+    from pinpoint.kernel.runtime import open_kernel
+    from pinpoint import kernel_bridge as B
+    models = [OllamaModel(args.ollama)] if args.ollama else []
+    k = open_kernel(home, models=models, policy="v2")
+    print("boot:", json.dumps(k.boot()))
+    import time as _t
+    end = _t.monotonic() + max(0.0, args.follow)
+    while True:
+        recs = O.read_new(B.inbox_path(home), base)
+        if recs:
+            print(json.dumps(O.process(k, recs)))
+        if _t.monotonic() >= end:
+            break
+        _t.sleep(2.0)
+    print(f"shadow violations: {shadow.violations()}")
+    print(json.dumps(O.report(k), indent=1, default=str)[:4000])
+
+
 def _status(args):
     from pinpoint.kernel.runtime import open_kernel
     k = open_kernel(args.home, estop=lambda: False)
@@ -110,11 +154,22 @@ def main(argv=None):
     s.add_argument("--home", default=None)
     st = sub.add_parser("status")
     st.add_argument("--home", default=None)
+    ob = sub.add_parser("observer")
+    ob.add_argument("action", choices=["on", "off", "status"])
+    ob.add_argument("--home", default=None)
+    oe = sub.add_parser("observe")
+    oe.add_argument("--ollama", default="")
+    oe.add_argument("--follow", type=float, default=0.0)
+    oe.add_argument("--home", default=None)
     a = ap.parse_args(argv)
     if a.cmd == "demo":
         _demo()
     elif a.cmd == "shadow":
         _shadow(a)
+    elif a.cmd == "observer":
+        _observer(a)
+    elif a.cmd == "observe":
+        _observe(a)
     else:
         _status(a)
     return 0
