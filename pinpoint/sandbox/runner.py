@@ -18,6 +18,7 @@ The jail (every flag is load-bearing; tests in tests/test_sandbox.py cover them)
   --ro-bind /usr                  interpreter and system libraries, read-only
   tmpfs /work, /tmp (sized)       the only writable places; vanish afterwards
   --remount-ro /                  the rest of the root is read-only
+  --seccomp FD                    syscall filter (see build_seccomp; Round 4, D13)
   no /home, /root, /mnt, /etc/... host files, the repo and credentials are absent
 
 If the runner is started as root it drops to an unprivileged host uid before
@@ -111,6 +112,149 @@ def _etc_args() -> list:
     return args
 
 
+# ── seccomp filter (D13) ─────────────────────────────────────────────────────
+#
+# A classic-BPF program, built here with the standard library only, handed to
+# bwrap with --seccomp. Policy: allow by default, deny the kernel attack
+# surface an untrusted program has no business touching. Namespaces, the
+# missing capabilities and the read-only mounts already block most of these
+# calls; the filter makes the denial independent of those layers and shrinks
+# the reachable kernel code (io_uring, bpf, userfaultfd, keyrings, ...).
+#
+#   wrong architecture / x32 ABI      -> kill the process
+#   clone3                            -> ENOSYS (glibc falls back to clone)
+#   clone with namespace flags        -> EPERM
+#   ioctl TIOCSTI / TIOCLINUX         -> EPERM (terminal injection)
+#   socket family not unix/inet/inet6/netlink -> EAFNOSUPPORT
+#                                        (blocks AF_VSOCK: in WSL2 vsock reaches
+#                                        the Windows host and is not network-namespaced)
+#   personality other than query/0    -> EPERM
+#   DENY list below                   -> EPERM
+
+AUDIT_ARCH = {"x86_64": 0xC000003E, "aarch64": 0xC00000B7}
+_DENY_NAMES = (
+    "ptrace", "process_vm_readv", "process_vm_writev", "kcmp", "pidfd_getfd", "process_madvise",
+    "bpf", "perf_event_open", "userfaultfd", "io_uring_setup", "io_uring_enter",
+    "io_uring_register", "add_key", "request_key", "keyctl", "unshare", "setns",
+    "mount", "umount2", "pivot_root", "chroot", "open_tree", "move_mount", "fsopen",
+    "fsconfig", "fsmount", "fspick", "mount_setattr", "name_to_handle_at",
+    "open_by_handle_at", "init_module", "finit_module", "delete_module", "kexec_load",
+    "kexec_file_load", "reboot", "swapon", "swapoff", "acct", "quotactl", "quotactl_fd",
+    "syslog", "settimeofday", "clock_settime", "adjtimex", "clock_adjtime",
+    "lookup_dcookie", "fanotify_init", "vhangup", "sethostname", "setdomainname",
+    "nfsservctl", "iopl", "ioperm", "uselib", "_sysctl")
+# Verified against asm/unistd_64.h and asm-generic/unistd.h (tests check a subset live).
+SYSCALLS = {
+    "x86_64": {"ptrace": 101, "process_vm_readv": 310, "process_vm_writev": 311, "kcmp": 312,
+               "pidfd_getfd": 438, "process_madvise": 440, "bpf": 321, "perf_event_open": 298,
+               "userfaultfd": 323, "io_uring_setup": 425, "io_uring_enter": 426,
+               "io_uring_register": 427, "add_key": 248, "request_key": 249, "keyctl": 250,
+               "unshare": 272, "setns": 308, "mount": 165, "umount2": 166, "pivot_root": 155,
+               "chroot": 161, "open_tree": 428, "move_mount": 429, "fsopen": 430, "fsconfig": 431,
+               "fsmount": 432, "fspick": 433, "mount_setattr": 442, "name_to_handle_at": 303,
+               "open_by_handle_at": 304, "init_module": 175, "finit_module": 313,
+               "delete_module": 176, "kexec_load": 246, "kexec_file_load": 320, "reboot": 169,
+               "swapon": 167, "swapoff": 168, "acct": 163, "quotactl": 179, "quotactl_fd": 443,
+               "syslog": 103, "settimeofday": 164, "clock_settime": 227, "adjtimex": 159,
+               "clock_adjtime": 305, "lookup_dcookie": 212, "fanotify_init": 300, "vhangup": 153,
+               "sethostname": 170, "setdomainname": 171, "nfsservctl": 180, "iopl": 172,
+               "ioperm": 173, "uselib": 134, "_sysctl": 156,
+               "clone": 56, "clone3": 435, "ioctl": 16, "socket": 41, "personality": 135},
+    "aarch64": {"ptrace": 117, "process_vm_readv": 270, "process_vm_writev": 271, "kcmp": 272,
+                "pidfd_getfd": 438, "process_madvise": 440, "bpf": 280, "perf_event_open": 241,
+                "userfaultfd": 282, "io_uring_setup": 425, "io_uring_enter": 426,
+                "io_uring_register": 427, "add_key": 217, "request_key": 218, "keyctl": 219,
+                "unshare": 97, "setns": 268, "mount": 40, "umount2": 39, "pivot_root": 41,
+                "chroot": 51, "open_tree": 428, "move_mount": 429, "fsopen": 430, "fsconfig": 431,
+                "fsmount": 432, "fspick": 433, "mount_setattr": 442, "name_to_handle_at": 264,
+                "open_by_handle_at": 265, "init_module": 105, "finit_module": 273,
+                "delete_module": 106, "kexec_load": 104, "kexec_file_load": 294, "reboot": 142,
+                "swapon": 224, "swapoff": 225, "acct": 89, "quotactl": 60, "quotactl_fd": 443,
+                "syslog": 116, "settimeofday": 170, "clock_settime": 112, "adjtimex": 171,
+                "clock_adjtime": 266, "lookup_dcookie": 18, "fanotify_init": 262, "vhangup": 58,
+                "sethostname": 161, "setdomainname": 162, "nfsservctl": 42,
+                "clone": 220, "clone3": 435, "ioctl": 29, "socket": 198, "personality": 92},
+}
+CLONE_NS_FLAGS = 0x7E020000          # NEWNS|NEWCGROUP|NEWUTS|NEWIPC|NEWUSER|NEWPID|NEWNET
+TIOCSTI, TIOCLINUX = 0x5412, 0x541C
+ALLOWED_SOCKET_FAMILIES = (1, 2, 10, 16)   # AF_UNIX, AF_INET, AF_INET6, AF_NETLINK
+EPERM, ENOSYS, EAFNOSUPPORT = 1, 38, 97
+RET_ALLOW, RET_KILL_PROCESS, RET_ERRNO = 0x7FFF0000, 0x80000000, 0x00050000
+_LD_ABS, _JEQ, _JGE, _JSET, _RET = 0x20, 0x15, 0x35, 0x45, 0x06
+
+
+def build_seccomp(machine: str = "") -> bytes:
+    """Return the compiled filter for this machine; raise RunnerError if the
+    architecture is unknown (fail closed: no filter, no execution)."""
+    import platform
+    machine = machine or platform.machine()
+    machine = {"amd64": "x86_64", "arm64": "aarch64"}.get(machine.lower(), machine.lower())
+    if machine not in SYSCALLS:
+        raise RunnerError(f"seccomp: unsupported architecture {machine!r}")
+    nr = SYSCALLS[machine]
+    prog = []        # entries: (code, jt, jf, k) with jt/jf as int offsets or label strings
+    labels = {}
+
+    def emit(code, k=0, jt=0, jf=0):
+        prog.append([code, jt, jf, k])
+
+    def label(name):
+        labels[name] = len(prog)
+
+    errno = lambda e: RET_ERRNO | e  # noqa: E731
+    emit(_LD_ABS, 4)                                   # seccomp_data.arch
+    emit(_JEQ, AUDIT_ARCH[machine], 1, 0)
+    emit(_RET, RET_KILL_PROCESS)
+    emit(_LD_ABS, 0)                                   # seccomp_data.nr
+    if machine == "x86_64":
+        emit(_JGE, 0x40000000, 0, 1)                   # x32 ABI
+        emit(_RET, RET_KILL_PROCESS)
+    for name in _DENY_NAMES:
+        if name in nr:
+            emit(_JEQ, nr[name], 0, 1)
+            emit(_RET, errno(EPERM))
+    emit(_JEQ, nr["clone3"], 0, 1)
+    emit(_RET, errno(ENOSYS))
+    for name in ("clone", "ioctl", "socket", "personality"):
+        emit(_JEQ, nr[name], "L_" + name, 0)
+    emit(_RET, RET_ALLOW)
+    label("L_clone")
+    emit(_LD_ABS, 16)                                  # args[0], low 32 bits
+    emit(_JSET, CLONE_NS_FLAGS, 0, 1)
+    emit(_RET, errno(EPERM))
+    emit(_RET, RET_ALLOW)
+    label("L_ioctl")
+    emit(_LD_ABS, 24)                                  # args[1], low 32 bits
+    emit(_JEQ, TIOCSTI, 1, 0)
+    emit(_JEQ, TIOCLINUX, 0, 1)
+    emit(_RET, errno(EPERM))
+    emit(_RET, RET_ALLOW)
+    label("L_socket")
+    emit(_LD_ABS, 16)
+    for i, fam in enumerate(ALLOWED_SOCKET_FAMILIES):
+        emit(_JEQ, fam, len(ALLOWED_SOCKET_FAMILIES) - i, 0)
+    emit(_RET, errno(EAFNOSUPPORT))
+    emit(_RET, RET_ALLOW)
+    label("L_personality")
+    emit(_LD_ABS, 16)
+    emit(_JEQ, 0, 2, 0)
+    emit(_JEQ, 0xFFFFFFFF, 1, 0)
+    emit(_RET, errno(EPERM))
+    emit(_RET, RET_ALLOW)
+    out = bytearray()
+    for i, (code, jt, jf, k) in enumerate(prog):
+        if isinstance(jt, str):
+            jt = labels[jt] - i - 1
+        if isinstance(jf, str):
+            jf = labels[jf] - i - 1
+        if not (0 <= jt <= 255 and 0 <= jf <= 255):
+            raise RunnerError("seccomp: jump out of range")
+        out += struct.pack("<HBBI", code, jt, jf, k)
+    if len(prog) > 4096:
+        raise RunnerError("seccomp: program too long")
+    return bytes(out)
+
+
 def _memfd(name: str, data: bytes) -> int:
     fd = os.memfd_create(name, 0)
     os.write(fd, data)
@@ -137,6 +281,7 @@ def build_argv(bwrap: str, python: str, limits: dict, fds: dict) -> list:
              "--ro-bind-data", str(fds["req"]), "/sandbox/request.json",
              "--ro-bind-data", str(fds["input"]), "/sandbox/input.tar",
              "--remount-ro", "/",
+             "--seccomp", str(fds["seccomp"]),
              "--chdir", "/work",
              "--setenv", "PATH", "/usr/bin:/bin",
              "--setenv", "HOME", "/work",
@@ -209,7 +354,8 @@ def run(argv: list, input_tar: bytes = b"", limits=None, env=None, cwd: str = ""
         boot_src = f.read()
     req = {"argv": [python if a == "{python}" else a for a in argv],
            "limits": lim, "env": env or {}, "cwd": cwd}
-    fds = {"boot": _memfd("boot", boot_src),
+    fds = {"seccomp": _memfd("seccomp", build_seccomp()),     # raises: fail closed
+           "boot": _memfd("boot", boot_src),
            "req": _memfd("req", json.dumps(req).encode()),
            "input": _memfd("input", input_tar)}
     out_r, out_w = os.pipe()

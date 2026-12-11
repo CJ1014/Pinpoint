@@ -338,6 +338,13 @@ try:
     r["nested_userns_blocked"] = False
 except (OSError, AttributeError):
     r["nested_userns_blocked"] = True
+status = open("/proc/self/status").read()
+r["seccomp_filter_active"] = "Seccomp:\t2" in status
+try:
+    socket.socket(40, socket.SOCK_STREAM).close()      # AF_VSOCK (reaches the Windows host in WSL2)
+    r["vsock_blocked"] = False
+except OSError:
+    r["vsock_blocked"] = True
 open("w.txt", "w").write("ok")
 print(json.dumps(r))
 '''
@@ -392,7 +399,8 @@ def probe(force: bool = False) -> dict:
             info["checks"] = checks
             expected = {"uid_nonroot", "canary_hidden", "home_hidden", "usr_readonly",
                         "root_readonly", "net_external_blocked", "net_host_blocked",
-                        "nested_userns_blocked", "output_transfer"}
+                        "nested_userns_blocked", "output_transfer",
+                        "seccomp_filter_active", "vsock_blocked"}
             failed = sorted(k for k in expected if checks.get(k) is not True)
             info["usable"] = not failed
             info["reason"] = "all checks passed" if not failed else f"failed: {failed}"
