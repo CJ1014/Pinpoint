@@ -1,4 +1,4 @@
-"""Windows validation for Halfspace Round 3 (run on CJ's laptop, not in CI).
+"""Windows validation for Halfspace Rounds 3-4 (run on CJ's laptop, not in CI).
 
     cd C:\\Users\\cjand\\OneDrive\\Desktop\\pinpoint
     python scripts\\validate_windows.py              # everything (~2-5 min)
@@ -207,6 +207,84 @@ def sandbox_check():
         "status": st, "inside": r.stdout.strip(), "startup_overhead_s": overhead}
 
 
+@check("sandbox seccomp and vsock (Round 4, D13)")
+def seccomp_check():
+    from pinpoint import sandbox
+    st = sandbox.status()
+    if not st.get("usable"):
+        return "SKIP", "sandbox not usable (see the sandbox check); seccomp cannot be checked"
+    code = ("import socket,errno\n"
+            "s=open('/proc/self/status').read()\n"
+            "sec=[l for l in s.splitlines() if l.startswith('Seccomp:')]\n"
+            "try:\n socket.socket(40,socket.SOCK_STREAM); v='OPEN'\n"
+            "except OSError as e:\n v=errno.errorcode.get(e.errno,str(e.errno))\n"
+            "import ctypes\nlibc=ctypes.CDLL(None,use_errno=True)\n"
+            "r=libc.syscall(101,0,0,0,0); pe=ctypes.get_errno()\n"
+            "print(sec[0] if sec else 'none', v, r, pe)")
+    r = sandbox.run(["{python}", "-c", code])
+    parts = r.stdout.split()
+    ok = r.stdout.startswith("Seccomp:\t2") or (len(parts) >= 2 and parts[1] == "2")
+    vsock_blocked = "EAFNOSUPPORT" in r.stdout
+    ptrace_eperm = parts[-1:] == ["1"]
+    return ("PASS" if ok and vsock_blocked and ptrace_eperm else "FAIL"), {
+        "inside": r.stdout.strip(), "seccomp_mode_2": ok, "vsock_blocked": vsock_blocked,
+        "ptrace_eperm": ptrace_eperm, "stderr": r.stderr[-300:]}
+
+
+@check("kernel v2 smoke (Round 4, D10)")
+def kernel_v2():
+    p = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                        "tests/test_kernel_v2.py", "tests/test_kernel_snapshot.py"],
+                       cwd=REPO, capture_output=True, text=True, timeout=600)
+    return ("PASS" if p.returncode == 0 else "FAIL"), p.stdout.strip().splitlines()[-3:]
+
+
+@check("read-only integration is off by default (Round 4, D12)")
+def observer_default():
+    from pinpoint import kernel_bridge
+    home = os.environ["PINPOINT_HOME"]
+    kernel_bridge._state["checked"] = 0.0
+    off = kernel_bridge.enabled(home) is False
+    real = os.environ.get("_PINPOINT_REAL_HOME") or REPO
+    real_state = kernel_bridge.enabled(real)
+    return ("PASS" if off else "FAIL"), {"fresh_home_off": off,
+                                        "your_real_setting": "ON" if real_state else "OFF",
+                                        "status": kernel_bridge.status_line(real)}
+
+
+@check("screen awareness is off unless consented")
+def screen_privacy():
+    from pinpoint.perception import consent
+    c = consent.load()
+    d = c.__dict__ if hasattr(c, "__dict__") else {}
+    enabled = bool(d.get("enabled")) and not d.get("paused") and not d.get("revoked")
+    return ("PASS" if not enabled else "FAIL"), {
+        "fresh_home_consent": {k: d.get(k) for k in ("enabled", "pixels", "paused", "revoked") if k in d}}
+
+
+@check("resource sample")
+def resource_sample():
+    out = {}
+    try:
+        import psutil
+        out["cpu_percent_1s"] = psutil.cpu_percent(interval=1)
+        vm = psutil.virtual_memory()
+        out["ram_used_gb"] = round((vm.total - vm.available) / 2**30, 1)
+        out["disk_free_gb"] = round(psutil.disk_usage(REPO).free / 2**30, 1)
+        b = psutil.sensors_battery() if hasattr(psutil, "sensors_battery") else None
+        if b is not None:
+            out["battery_percent"] = b.percent
+            out["plugged_in"] = b.power_plugged
+    except ImportError:
+        out["psutil"] = "missing"
+    if shutil.which("nvidia-smi"):
+        q = subprocess.run(["nvidia-smi", "--query-gpu=temperature.gpu,utilization.gpu,memory.used,"
+                            "power.draw", "--format=csv,noheader"],
+                           capture_output=True, text=True, timeout=20)
+        out["gpu_now"] = q.stdout.strip()
+    return "PASS", out
+
+
 @check("dependencies import")
 def deps():
     mods = ["httpx", "psutil", "PIL", "numpy", "pytest"]
@@ -263,6 +341,12 @@ def main():
     estop()
     proc_kill()
     sandbox_check()
+    seccomp_check()
+    kernel_v2()
+    os.environ["_PINPOINT_REAL_HOME"] = real_home or REPO
+    observer_default()
+    screen_privacy()
+    resource_sample()
     deps()
     model(args.no_model)
     if real_home is None:
