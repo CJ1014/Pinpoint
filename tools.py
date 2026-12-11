@@ -955,21 +955,12 @@ def open_html(filename: str) -> str:
     url = "file:///" + path.replace("\\", "/")
     webbrowser.open(url)
 
-    # Auto-screenshot after 3 seconds for visual feedback
-    def _delayed_screenshot():
-        import time as _time
-        _time.sleep(3)
-        try:
-            take_screenshot()
-        except Exception:
-            pass
-    t = threading.Thread(target=_delayed_screenshot, daemon=True)
-    t.start()
-
+    # The automatic background screenshot that used to follow is gone: it
+    # captured whatever was on screen without asking (Round 3 screen-awareness
+    # rules). take_screenshot is available, with CJ's approval.
     return (
         f"Opened {path} in default browser. "
-        f"A screenshot will be saved to output/screenshot.png in ~3 seconds. "
-        f"Call take_screenshot later to see what your creation actually looks like."
+        f"Call take_screenshot (CJ approves it) to see what your creation looks like."
     )
 
 
@@ -1769,7 +1760,21 @@ def set_session_goal(goal: str) -> str:
     return f"Session goal set: {goal}\nProject folder: {project_path}\nAll files will be saved into this folder."
 
 
+def _screen_refusal() -> str:
+    """Privacy gate shared by every screen-capture path: never capture a
+    sign-in, password, payment, password-manager or messaging window."""
+    try:
+        from pinpoint.perception import screen as _scr
+        why = _scr.sensitive_foreground()
+    except Exception:
+        why = None
+    return f"Not capturing the screen: {why}." if why else ""
+
+
 def take_screenshot() -> str:
+    refusal = _screen_refusal()
+    if refusal:
+        return refusal
     path = _safe_path("screenshot.png")
     # Try Pillow first
     try:
@@ -3635,6 +3640,9 @@ def see_screen() -> str:
     """Capture the screen and describe what's on it using qwen3-vl:8b.
     Returns a natural-language description of what PinPoint can currently see."""
     import base64, io, os as _os, time as _t
+    refusal = _screen_refusal()
+    if refusal:
+        return refusal
     try:
         try:
             from PIL import ImageGrab, Image
@@ -3701,6 +3709,9 @@ def capture_screen(save_path: str = "") -> str:
     Note: to actually DESCRIBE what's on screen, a vision-capable model is needed.
     This function just captures. Pipe the resulting image to a VL model separately.
     """
+    refusal = _screen_refusal()
+    if refusal:
+        return refusal
     try:
         import os as _os, time as _t
         try:

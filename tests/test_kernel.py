@@ -8,7 +8,7 @@ import pytest
 
 from pinpoint.kernel import arbitration as A
 from pinpoint.kernel import events as E
-from pinpoint.kernel.cognition import (NullModel, OllamaModel, ReasoningRequest,
+from pinpoint.kernel.cognition import (OllamaModel, ReasoningRequest,
                                        ScriptedModel, validate, PROPOSAL_SCHEMA)
 from pinpoint.kernel.objectives import Objective, ObjectiveError
 from pinpoint.kernel.resources import ResourceManager

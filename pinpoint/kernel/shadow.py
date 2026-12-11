@@ -127,7 +127,7 @@ def _hook(event: str, args: tuple) -> None:
             _deny("file write", str(path))
         return
     if event == "subprocess.Popen":
-        executable, argv = args[0], args[1]
+        argv = args[1]
         argv = [os.fsdecode(a) for a in (argv if isinstance(argv, (list, tuple)) else [argv])]
         if argv:
             argv[0] = os.path.basename(argv[0])

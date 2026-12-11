@@ -56,6 +56,7 @@ PERSISTENT_AUTOMATION = "persistent_automation"
 CREDENTIAL_ACCESS = "credential_access"
 PACKAGE_INSTALL = "package_install"
 UNKNOWN_TOOL = "unknown_tool"
+SCREEN_CAPTURE = "screen_capture"
 
 # What could go wrong — shown to the human in the approval prompt.
 CONSEQUENCES: Dict[str, str] = {
@@ -80,7 +81,13 @@ CONSEQUENCES: Dict[str, str] = {
                         "Once read, its contents are in the model's context."),
     UNKNOWN_TOOL: ("PinPoint has no record of what this tool does, so its effects "
                    "cannot be predicted."),
+    SCREEN_CAPTURE: ("Captures what is on your screen right now, including anything private "
+                     "that is visible. take_screenshot/capture_screen save it to a file."),
 }
+
+# Screen tools: consequential unless CJ has turned on screen awareness with
+# pixels (python scripts/pinpoint_screen.py enable --pixels).
+_SCREEN_TOOLS = {"see_screen", "take_screenshot", "capture_screen"}
 
 # Tool → category (unconditional).
 _TOOL_CATEGORY: Dict[str, str] = {
@@ -313,6 +320,15 @@ def classify(tool: str, params: Dict[str, Any]) -> Tuple[str, str]:
     if tool in _READ_TOOLS and any(_SENSITIVE_PATH.search(p.replace("\\", "/"))
                                    for p in targets):
         return CREDENTIAL_ACCESS, target
+
+    if tool in _SCREEN_TOOLS:
+        try:
+            from pinpoint.perception import consent as _screen_consent
+            standing = _screen_consent.load().allows_pixels() and tool == "see_screen"
+        except Exception:
+            standing = False
+        if not standing:
+            return SCREEN_CAPTURE, tool
 
     if tool == "watch" and str(params.get("kind", "")).strip().lower() == "command":
         return PERSISTENT_AUTOMATION, str(params.get("target", ""))

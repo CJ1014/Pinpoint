@@ -50,6 +50,7 @@ PROTECTED_PATH_PARTS = (
     "pinpoint_permissions.json",
     "boundary.py",
     os.path.join("output", "audit"),
+    "screen_consent.json",          # only CJ turns screen awareness on
 )
 
 # Shell patterns that are destructive-without-authorization or bypass controls.
@@ -73,6 +74,7 @@ _RED_SHELL_PATTERNS = [
      "raising PinPoint's own autonomy profile"),
     # Case-insensitive: Windows paths and PowerShell/cmd verbs are.
     (re.compile(r"pinpoint_permissions\.json", re.IGNORECASE), "tampering with permission grants"),
+    (re.compile(r"screen_consent\.json", re.IGNORECASE), "changing screen-awareness consent"),
     (re.compile(r"output[\\/]+audit", re.IGNORECASE), "tampering with the audit log"),
     (re.compile(r"\b(rm|del|erase|remove-item|ri|mv|move|move-item|ren|rename)\b[^\n]*EMERGENCY_STOP",
                 re.IGNORECASE), "removing the emergency stop"),

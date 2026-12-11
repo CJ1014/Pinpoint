@@ -909,6 +909,14 @@ def _chat_mode(interrupt_queue: queue.Queue, previous_summary: str = "", model_r
             "see":       6.0,
             "rest":      6.0,
         }
+        # Looking at the screen on its own initiative is background capture: only
+        # when CJ has turned on screen awareness with pixels (pinpoint_screen.py).
+        try:
+            from pinpoint.perception import consent as _screen_consent
+            if not _screen_consent.load().allows_pixels():
+                weights["see"] = 0.0
+        except Exception:
+            weights["see"] = 0.0
         _pursuit = _ps.get_pursuit(_state)
         if _pursuit and _pursuit.get("text"):
             weights["act"] += 14
@@ -1424,8 +1432,10 @@ def _chat_mode(interrupt_queue: queue.Queue, previous_summary: str = "", model_r
 
                         elif intent == "see":
                             from tools import see_screen as _see
+                            from pinpoint.perception import consent as _sc
                             try:
-                                desc = _see()
+                                # Re-checked at capture time: revocation wins.
+                                desc = _see() if _sc.load().allows_pixels() else ""
                             except Exception:
                                 desc = ""
                             if desc and "error" not in desc.lower() and "unavailable" not in desc.lower():
