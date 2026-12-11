@@ -30,7 +30,7 @@ import threading
 import time
 from typing import Any, Dict, Iterable, List, Optional
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 # table -> owning component
 OWNERS = {
@@ -44,6 +44,8 @@ OWNERS = {
     "decisions": "arbitration",
     "evaluations": "verification",
     "comparisons": "observability",
+    "assessments": "arbitration",      # v2: what past reasoning concluded per event signature
+    "pending": "arbitration",          # v2: reasoning deferred while no model was available
 }
 
 _MIGRATIONS = {
@@ -84,6 +86,17 @@ _MIGRATIONS = {
         """CREATE TABLE IF NOT EXISTS comparisons (
              id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL NOT NULL, event_id TEXT,
              kernel TEXT, assistant TEXT, agree INTEGER)""",
+    ],
+    2: [
+        """CREATE TABLE IF NOT EXISTS assessments (
+             sig TEXT PRIMARY KEY, type TEXT NOT NULL, n_seen INTEGER NOT NULL DEFAULT 0,
+             n_none INTEGER NOT NULL DEFAULT 0, n_action INTEGER NOT NULL DEFAULT 0,
+             n_observe INTEGER NOT NULL DEFAULT 0, unresolved INTEGER NOT NULL DEFAULT 0,
+             model_rejections INTEGER NOT NULL DEFAULT 0, updated REAL NOT NULL)""",
+        "CREATE INDEX IF NOT EXISTS assessments_type ON assessments(type)",
+        """CREATE TABLE IF NOT EXISTS pending (
+             event_id TEXT PRIMARY KEY, ts REAL NOT NULL, priority INTEGER NOT NULL,
+             event TEXT NOT NULL, reason TEXT)""",
     ],
 }
 
@@ -201,6 +214,14 @@ class Store:
             cur = self.db.execute(f"UPDATE {table} SET {sets} WHERE {where}",
                                   list(values.values()) + list(args))
             return cur.rowcount
+
+    def delete(self, owner: str, table: str, where: str, args: Iterable) -> int:
+        """Delete rows from a work-queue table. Only tables that are queues allow it."""
+        self._check_owner(owner, table)
+        if table not in ("pending",):
+            raise StoreError(f"{table!r} rows are never deleted")
+        with self._lock:
+            return self.db.execute(f"DELETE FROM {table} WHERE {where}", list(args)).rowcount
 
     def query(self, sql: str, args: Iterable = ()) -> List[sqlite3.Row]:
         if not sql.lstrip().upper().startswith("SELECT"):

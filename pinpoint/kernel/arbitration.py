@@ -42,7 +42,10 @@ REASON = "REASON"
 ROUTINE = "ROUTINE"
 OBSERVE_MORE = "OBSERVE_MORE"
 NO_ACTION = "NO_ACTION"
-MODES = (REASON, ROUTINE, OBSERVE_MORE, NO_ACTION)
+STRUCTURED = "STRUCTURED"      # v2: the answer follows from CJ's constraints/routines, no model
+ASK_CJ = "ASK_CJ"              # v2: human clarification
+MODES = (REASON, ROUTINE, OBSERVE_MORE, NO_ACTION, STRUCTURED, ASK_CJ)
+POLICIES = ("v1", "v2")
 
 
 @dataclass
@@ -72,6 +75,8 @@ class Decision:
     features: Features = field(default_factory=Features)
     routine_id: Optional[str] = None
     event_id: Optional[str] = None
+    structured_action: Optional[str] = None     # v2 STRUCTURED: the action CJ's rules determine
+    signature: Optional[str] = None             # v2
 
 
 class Attention:
@@ -126,7 +131,23 @@ class Arbiter:
 
     def __init__(self, store, world, objectives, routines, reasoning, resources, *,
                  estop=lambda: False, threshold: float = 0.3, max_observe: int = 2,
-                 min_routine_reliability: float = 0.75):
+                 min_routine_reliability: float = 0.75, policy: str = "v1",
+                 constraints=None, observe_window_s: float = 600.0,
+                 max_model_rejections: int = 2):
+        if policy not in POLICIES:
+            raise ValueError(f"unknown arbitration policy {policy!r}")
+        self.policy = policy
+        self.objectives = objectives
+        self.constraints = constraints
+        self.observe_window_s = observe_window_s
+        self.max_model_rejections = max_model_rejections
+        self._observe_times: Dict[str, list] = {}
+        self._last_obs: Dict[str, tuple] = {}         # v2: key -> (value, source, ts) of the latest reading
+        self.memory = None
+        if policy == "v2":
+            from pinpoint.kernel.policy_v2 import AssessmentMemory
+            self.memory = AssessmentMemory(store, lambda: self._now)
+        self._now = 0.0
         self.store = store
         self.attention = Attention(store, world, objectives)
         self.routines = routines
@@ -139,6 +160,8 @@ class Arbiter:
         self._observe_count: Dict[str, int] = {}
 
     def decide(self, ev: E.KernelEvent) -> Decision:
+        if self.policy == "v2":
+            return self._decide_v2(ev)
         f = Features()
         f.estop = bool(self.estop())
         if f.estop:
@@ -180,6 +203,106 @@ class Arbiter:
                 why += "; routine preconditions not met"
             return self._reason_or_defer(ev, f, why)
         return self._log(ev, Decision(NO_ACTION, "state updated; nothing to do", f))
+
+    # ── policy v2 ────────────────────────────────────────────────────────
+    def active_constraints(self):
+        out = []
+        for o in self.objectives.all():
+            if o.status not in ("completed", "abandoned"):
+                out += [c for c in o.constraints if c not in out]
+        return out
+
+    def _decide_v2(self, ev: E.KernelEvent) -> Decision:
+        from pinpoint.kernel.policy_v2 import signature
+        self._now = ev.ts
+        f = Features()
+        f.estop = bool(self.estop())
+        if f.estop:
+            return self._log(ev, Decision(NO_ACTION, "emergency stop engaged", f))
+        f = self.attention.assess(ev, f)
+        f.model_available = self.reasoning.available()
+        sig = signature(ev)
+        sig_significant, sig_why = self.memory.significance(sig, ev.type)
+        self.memory.seen(sig, ev.type)
+        p = ev.payload
+        key = f"{p.get('subject')}|{p.get('predicate')}"
+        if p.get("subject") and p.get("predicate") and "value" in p:
+            # The world model does not re-version a fact that is confirmed with the same
+            # value, so "recent evidence from another source" is tracked here, per reading.
+            last = self._last_obs.get(key)
+            if last and last[0] != p.get("value") and last[1] != ev.source \
+                    and ev.ts - last[2] < self.attention.contradiction_window:
+                f.conflict = True
+            self._last_obs[key] = (p.get("value"), ev.source, ev.ts)
+        unclear = f.conflict or f.ambiguous or f.source_confidence < 0.5
+        times = [t for t in self._observe_times.get(key, []) if ev.ts - t < self.observe_window_s]
+        if p.get("subject") and p.get("predicate") and not unclear:
+            times = []                                    # a clear observation resets the budget
+        self._observe_times[key] = times
+        f.observe_attempts = len(times)
+
+        def done(d: Decision) -> Decision:
+            d.signature = sig
+            return self._log(ev, d)
+
+        matches = self.routines.matching(ev)
+        active_match = any(r.status == "active" for r in matches)
+        significant = (f.from_cj or f.failure or f.surprise or unclear or f.objective_regressed
+                       or active_match or sig_significant or f.attention >= self.threshold)
+        if not significant:
+            return done(Decision(NO_ACTION, f"not significant: {sig_why}", f))
+
+        if unclear:
+            if f.observe_attempts < self.max_observe:
+                self._observe_times[key] = times + [ev.ts]
+                return done(Decision(OBSERVE_MORE, "contradictory or ambiguous evidence", f))
+            return done(self._reason_or_escalate(ev, f, "evidence still unclear after observing"))
+
+        if matches:
+            r = matches[0]
+            f.routine_id, f.routine_reliability = r.id, round(r.reliability, 3)
+            f.routine_preconditions = self.routines.preconditions_hold(r)
+            # a routine written for exactly this deviation (its trigger names the value)
+            # is a contingency plan, so it stays trusted when the value is surprising
+            targets = "value" in r.trigger_match and r.trigger_match["value"] == p.get("value")
+            usable = (r.status == "active" and f.routine_preconditions
+                      and r.reliability >= self.min_reliability and not f.objective_regressed)
+            if usable and (f.surprise == 0 or targets):
+                return done(Decision(ROUTINE, f"verified routine {r.id}", f, routine_id=r.id))
+            if r.status == "active" and self.constraints is not None:
+                ok, fallback, notes = self.constraints.check([s.get("tool") for s in r.steps],
+                                                             self.active_constraints())
+                if not ok and fallback:
+                    return done(Decision(STRUCTURED, "routine forbidden by constraint: " + "; ".join(notes),
+                                         f, routine_id=r.id, structured_action=fallback))
+
+        if f.from_cj:
+            return done(self._reason_or_escalate(ev, f, "CJ asked"))
+        if f.failure or f.surprise or f.novelty or f.objective_regressed or sig_significant:
+            why = ("failure" if f.failure else "unexpected" if f.surprise else
+                   "novel event type" if f.novelty else "objective regressed"
+                   if f.objective_regressed else sig_why)
+            return done(self._reason_or_escalate(ev, f, why))
+        return done(Decision(NO_ACTION, "state updated; nothing to do", f))
+
+    def _reason_or_escalate(self, ev, f: Features, why: str) -> Decision:
+        from pinpoint.kernel.policy_v2 import signature
+        row = self.memory.get(signature(ev))
+        if row and row["model_rejections"] >= self.max_model_rejections and not f.from_cj:
+            # the model's answers for this kind of event were rejected repeatedly:
+            # the current reasoning strategy is inadequate here, so ask the human
+            return Decision(ASK_CJ, f"{why}; reasoning strategy unreliable for this event "
+                                    f"({row['model_rejections']} rejected model proposals)", f)
+        if f.model_available:
+            return Decision(REASON, why, f)
+        critical = f.failure or f.surprise or ev.severity in ("warning", "critical")
+        if critical and not f.from_cj:
+            return Decision(ASK_CJ, f"no model available; escalating: {why}", f)
+        self.store.upsert(self.OWNER, "pending", "event_id", {
+            "event_id": ev.id, "ts": ev.ts, "priority": ev.priority,
+            "event": json.dumps({**ev.to_row(), "features": asdict(f), "why": why}, default=str),
+            "reason": why[:200]})
+        return Decision(NO_ACTION, f"deferred: {why} (no model available; queued)", f)
 
     def _reason_or_defer(self, ev, f: Features, why: str) -> Decision:
         if f.model_available:

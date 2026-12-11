@@ -60,6 +60,7 @@ class ReasoningRequest:
     output_schema: Dict[str, Any] = field(default_factory=lambda: PROPOSAL_SCHEMA)
     budget: Budget = field(default_factory=Budget)
     min_capability: str = "small"
+    event_id: Optional[str] = None
     id: str = field(default_factory=lambda: "rq_" + uuid.uuid4().hex[:10])
 
 
@@ -81,8 +82,11 @@ class Proposal:
     confidence: float
     steps: List[Dict[str, Any]] = field(default_factory=list)
     claims: List[Dict[str, Any]] = field(default_factory=list)
-    source: str = ""                      # "model:<id>" | "routine:<id>" | "rule"
+    source: str = ""                      # "model:<id>" | "routine:<id>" | "rule" | "constraint:<name>"
     event_id: Optional[str] = None
+    # A proposal is never an authorised action. status: proposed | rejected | replacement
+    status: str = "proposed"
+    notes: List[str] = field(default_factory=list)
     id: str = field(default_factory=lambda: "pr_" + uuid.uuid4().hex[:10])
 
 
@@ -259,6 +263,11 @@ class ReasoningService:
         self.store.write(self.OWNER, "proposals", {"id": prop.id, "ts": self.clock(),
                          "event_id": event_id, "source": prop.source, "data": asdict(prop)})
         return prop
+
+    def mark_proposal(self, prop: Proposal) -> None:
+        """Record a status change (e.g. rejected) of an already recorded proposal."""
+        self.store.upsert(self.OWNER, "proposals", "id", {"id": prop.id, "ts": self.clock(),
+                          "event_id": prop.event_id, "source": prop.source, "data": asdict(prop)})
 
     def record_proposal(self, prop: Proposal) -> None:
         self.store.write(self.OWNER, "proposals", {"id": prop.id, "ts": self.clock(),

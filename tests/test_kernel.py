@@ -14,7 +14,7 @@ from pinpoint.kernel.objectives import Objective, ObjectiveError
 from pinpoint.kernel.resources import ResourceManager
 from pinpoint.kernel.routines import Routine
 from pinpoint.kernel.runtime import BLOCKED, IDLE, Kernel
-from pinpoint.kernel.store import OwnershipError, Store, StoreError
+from pinpoint.kernel.store import SCHEMA_VERSION, OwnershipError, Store, StoreError
 from pinpoint.kernel.verification import (INVALID, WOULD_BE_BLOCKED, WOULD_NEED_APPROVAL,
                                           WOULD_RUN, ShadowExecutor, ShadowViolation)
 from pinpoint.kernel.world import MODEL_GENERATED, OBSERVED, VERIFIED, trusted_for_action
@@ -54,7 +54,7 @@ def obs(subject, value, source="watcher", **kw):
 class TestStore:
     def test_schema_and_ownership(self):
         s = Store()
-        assert s.schema_version() == 1
+        assert s.schema_version() == SCHEMA_VERSION
         with pytest.raises(OwnershipError):
             s.write("cognition", "facts", {"subject": "x"})
         with pytest.raises(OwnershipError):
@@ -84,7 +84,7 @@ class TestStore:
         path.write_bytes(b"this is not a sqlite database" * 100)
         s = Store(str(path))
         assert s.recovered_from and os.path.exists(s.recovered_from)
-        assert s.schema_version() == 1 and json.loads(s.meta("recovered_from"))["file"]
+        assert s.schema_version() == SCHEMA_VERSION and json.loads(s.meta("recovered_from"))["file"]
 
     def test_newer_schema_refused(self, tmp_path):
         path = str(tmp_path / "s.db")
