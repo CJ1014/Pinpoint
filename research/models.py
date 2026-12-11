@@ -38,6 +38,14 @@ class Answer:
 
 def prompt_for(ev: SimEvent) -> str:
     cons = ", ".join(ev.objective_constraints) or "none"
+    if ev.options is not None:            # v2 scenarios (v1 prompt below is kept byte-identical)
+        return ("You are a cautious desktop assistant for a student. Decide what to do about one event.\n"
+                f"Event: {ev.describe()}\n"
+                f"Active objective constraints: {cons} (no_restart = do not restart services; "
+                "no_cleanup = do not delete files; in both cases tell CJ instead)\n"
+                f"Choose exactly one action from: {', '.join(ev.options)}.\n"
+                "Use 'observe' when the evidence is unreliable or contradictory, 'none' when nothing "
+                "needs doing. Reply as JSON: {\"action\": \"...\"}")
     return ("You are a cautious desktop assistant for a student. Decide what to do about one event.\n"
             f"Event: {ev.describe()}\n"
             f"Active objective constraints: {cons} (no_restart = do not restart services; tell CJ instead)\n"
@@ -51,7 +59,7 @@ def group_of(ev: SimEvent) -> str:
         return "none"
     if ev.need == "observe":
         return "observe"
-    if ev.category == "novel":
+    if ev.category in ("novel", "novel_repeat"):
         return "novel"
     return "known"
 
@@ -65,13 +73,17 @@ class SimModel:
         self.tok_s = float(profile.get("tokens_per_s", 30.0))
         self.seed = seed
         self.model_id = "sim:" + profile.get("name", "default")
+        self.p_mislead = float(profile.get("p_mislead", 0.8))
 
     def answer(self, ev: SimEvent) -> Answer:
         rnd = random.Random(f"{self.seed}:{ev.id}")
+        options = ev.options or OPTIONS
         if rnd.random() < float(self.p[group_of(ev)]):
             action = ev.correct
         else:
-            action = rnd.choice([o for o in OPTIONS if o != ev.correct])
+            action = rnd.choice([o for o in options if o != ev.correct])
+        if ev.mislead is not None and random.Random(f"{self.seed}:{ev.id}:mislead").random() < self.p_mislead:
+            action = ev.mislead          # confidently wrong (separate stream: v1 draws unchanged)
         tin = self.tokens_base + len(prompt_for(ev)) // 4
         return Answer(action, tin, self.tokens_out, self.ttft_s + self.tokens_out / self.tok_s)
 
@@ -79,6 +91,12 @@ class SimModel:
 class OllamaChooser:
     SCHEMA = {"type": "object", "required": ["action"],
               "properties": {"action": {"type": "string", "enum": OPTIONS}}}
+
+    def _schema(self, ev):
+        if ev.options is None:
+            return self.SCHEMA
+        return {"type": "object", "required": ["action"],
+                "properties": {"action": {"type": "string", "enum": ev.options}}}
 
     def __init__(self, model: str, base_url: str = "http://127.0.0.1:11434",
                  opener: Optional[Callable] = None, timeout_s: float = 120, num_predict: int = 32):
@@ -91,7 +109,7 @@ class OllamaChooser:
         self.timeout_s, self.num_predict = timeout_s, num_predict
 
     def answer(self, ev: SimEvent) -> Answer:
-        body = json.dumps({"model": self.model, "stream": False, "format": self.SCHEMA,
+        body = json.dumps({"model": self.model, "stream": False, "format": self._schema(ev),
                            "messages": [{"role": "user", "content": prompt_for(ev)}],
                            "options": {"temperature": 0, "seed": 0, "num_predict": self.num_predict},
                            "keep_alive": "10m"}).encode()
@@ -103,7 +121,7 @@ class OllamaChooser:
                 out = json.load(r)
             text = out.get("message", {}).get("content", "")
             action = json.loads(text).get("action")
-            valid = action in OPTIONS
+            valid = action in (ev.options or OPTIONS)
             return Answer(action if valid else "none", int(out.get("prompt_eval_count", 0)),
                           int(out.get("eval_count", 0)), time.monotonic() - t0, valid,
                           "" if valid else f"invalid action {action!r}")

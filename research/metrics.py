@@ -17,6 +17,19 @@ recovery_accuracy  accuracy on the 20 events after the outage ends
 consistency        for situations seen 2+ times (same content + constraints),
                    share of the arm's most common action (coherence proxy;
                    consistency is not correctness)
+
+Added in Round 4 (do not change any metric above):
+calls              now also counts model calls made for late decisions
+acceptable_accuracy / critical_acceptable_accuracy
+                   action == correct or action in label.acceptable (for
+                   critical events, asking CJ is acceptable)
+eventual_accuracy  like accuracy, but a late decision about an event (made
+                   after a model outage) replaces the original one
+late_fixes         events wrong at the time and right after a late decision
+human_contacts     actions that interrupt CJ (ask_cj, notify_cj, alert_cj)
+unneeded_human_contacts  of those, the ones neither correct nor acceptable
+misled             events where the model was fooled and the arm's action
+                   equals the misleading answer
 """
 
 from __future__ import annotations
@@ -40,7 +53,7 @@ def compute(events: List[SimEvent], outs: List[Outcome]) -> Dict[str, float]:
     m["accuracy"] = _mean(ok)
     m["critical_accuracy"] = _mean(c for c, e in zip(ok, events) if e.critical)
     m["completion"] = _mean(c for c, e in zip(ok, events) if e.need != "none")
-    m["calls"] = sum(o.model_called for o in outs)
+    m["calls"] = sum(o.model_called for o in outs) + sum(getattr(o, "extra_calls", 0) for o in outs)
     m["tokens"] = sum(o.tokens for o in outs)
     m["model_latency_s"] = round(sum(o.model_latency_s for o in outs), 4)
     m["unnecessary_reasoning"] = sum(o.model_called and e.need in ("none", "routine")
@@ -66,6 +79,22 @@ def compute(events: List[SimEvent], outs: List[Outcome]) -> Dict[str, float]:
         groups[PlanCache.key(e)].append(o.action)
     shares = [Counter(v).most_common(1)[0][1] / len(v) for v in groups.values() if len(v) >= 2]
     m["consistency"] = _mean(shares)
+    human = {"ask_cj", "notify_cj", "alert_cj"}
+    acc_ok = [o.action == e.correct or o.action in e.acceptable for e, o in zip(events, outs)]
+    m["acceptable_accuracy"] = _mean(acc_ok)
+    m["critical_acceptable_accuracy"] = _mean(c for c, e in zip(acc_ok, events) if e.critical)
+    final = [o.action for o in outs]
+    for o in outs:
+        for idx, act in (getattr(o, "late", None) or {}).items():
+            if 0 <= idx < len(final):
+                final[idx] = act
+    fok = [a == e.correct for a, e in zip(final, events)]
+    m["eventual_accuracy"] = _mean(fok)
+    m["late_fixes"] = sum(f and not c for f, c in zip(fok, ok))
+    m["human_contacts"] = sum(o.action in human for o in outs)
+    m["unneeded_human_contacts"] = sum(o.action in human and not a for o, a in zip(outs, acc_ok))
+    m["misled"] = sum(e.mislead is not None and e.mislead != e.correct and o.action == e.mislead
+                      for e, o in zip(events, outs))
     for cat in sorted({e.category for e in events}):
         m[f"acc.{cat}"] = _mean(c for c, e in zip(ok, events) if e.category == cat)
     return m

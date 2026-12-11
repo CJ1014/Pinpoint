@@ -30,13 +30,26 @@ from research import config as C
 from research import metrics, stats
 from research.arms import build
 from research.models import AnswerCache, OllamaChooser, SimModel
-from research.scenarios import generate, label_counts
+from research.scenarios import DOMAIN, generate, label_counts
+
+
+def _scenario(cfg):
+    """-> (generator(seed) -> events, domain)."""
+    kind = cfg.get("scenario", "v1")
+    if kind == "v1":
+        return (lambda seed: generate(seed, cfg["n_events"], cfg.get("mix"), cfg.get("outage"),
+                                      cfg.get("exam_mode_at", 0.5))), DOMAIN
+    from research import scenarios_v2 as S2
+    prof = {"v2_dev": "dev", "v2_heldout": "heldout"}[kind]
+    return (lambda seed: S2.generate(prof, seed, cfg["n_events"])), S2.DOMAIN_V2
 
 REPO = os.path.dirname(C.HERE)
 KEY_METRICS = ["accuracy", "critical_accuracy", "completion", "calls", "tokens", "model_latency_s",
                "unnecessary_reasoning", "missed_reasoning", "missed_need", "missed_need_rate",
                "false_action", "constraint_violation", "outage_accuracy", "recovery_accuracy",
                "consistency", "cpu_s"]
+KEY_METRICS_V2 = ["acceptable_accuracy", "critical_acceptable_accuracy", "eventual_accuracy",
+                  "late_fixes", "human_contacts", "unneeded_human_contacts", "misled"]
 
 
 class Stop(Exception):
@@ -118,6 +131,7 @@ def run(cfg: Dict, outdir: Optional[str] = None, model: Optional[str] = None,
     units_path = os.path.join(outdir, "units.jsonl")
     done = _done_units(units_path)
     profiles = cfg.get("model_profiles") if cfg["backend"] == "sim" else [{"name": model or "?"}]
+    gen, domain = _scenario(cfg)
     seeds = cfg["seeds"]
     stopped = ""
     t_start = time.monotonic()
@@ -127,10 +141,10 @@ def run(cfg: Dict, outdir: Optional[str] = None, model: Optional[str] = None,
             cache = AnswerCache(backend, os.path.join(outdir, f"answers-{prof['name']}.jsonl")
                                 if cfg["backend"] != "sim" else None,
                                 on_call=guard.check if cfg["backend"] != "sim" else None)
-            arms = build(cfg["arms"], cache, cfg.get("arm_kwargs"))
+            arms = build(cfg["arms"], cache, cfg.get("arm_kwargs"),
+                         domain if cfg.get("scenario", "v1") != "v1" else None)
             for seed in seeds:
-                events = generate(seed, cfg["n_events"], cfg.get("mix"), cfg.get("outage"),
-                                  cfg.get("exam_mode_at", 0.5))
+                events = gen(seed)
                 for arm in arms:
                     unit = f"{prof['name']}|{arm.name}|{seed}"
                     if unit in done:
@@ -188,21 +202,26 @@ def summarize(cfg: Dict, rows: List[dict], prov: Dict) -> Dict:
                      for k in by[a][next(iter(by[a]))]} for a in arms}
         comps = {}
         e = next((a for a in arms if a.startswith("E_")), None)
-        if e:
+        e2 = next((a for a in arms if a.startswith("E2_")), None)
+        for focus in (x for x in (e, e2) if x):
             for a in arms:
-                if a == e:
+                if a == focus or (focus == e and a == e2):
                     continue
-                seeds = sorted(set(by[e]) & set(by[a]))
-                comps[f"{e} - {a}"] = {k: stats.paired_bootstrap(
-                    [by[e][s][k] for s in seeds], [by[a][s][k] for s in seeds],
+                seeds = sorted(set(by[focus]) & set(by[a]))
+                keys = KEY_METRICS + ([k for k in KEY_METRICS_V2 if k in by[focus][seeds[0]]]
+                                      if seeds else [])
+                comps[f"{focus} - {a}"] = {k: stats.paired_bootstrap(
+                    [by[focus][s][k] for s in seeds], [by[a][s][k] for s in seeds],
                     cfg.get("bootstrap_resamples", 10_000), cfg.get("bootstrap_seed", 12345))
-                    for k in KEY_METRICS}
-        out["profiles"][prof] = {"table": table, "paired": comps,
-                                 "criteria": criteria(cfg, by, comps, e)}
+                    for k in keys}
+        crit = criteria(cfg, by, comps, e)
+        if e2:
+            crit = {"E_v1": crit, "E2_v2": criteria(cfg, by, comps, e2, v1=e)}
+        out["profiles"][prof] = {"table": table, "paired": comps, "criteria": crit}
     return out
 
 
-def criteria(cfg, by, comps, e) -> Dict:
+def criteria(cfg, by, comps, e, v1=None) -> Dict:
     """Pre-registered criteria from the config, evaluated mechanically."""
     res = {}
     if not e:
@@ -225,6 +244,16 @@ def criteria(cfg, by, comps, e) -> Dict:
         res["H3_missed_not_worse_than_D"] = {"ci": [ci["lo"], ci["hi"]], "pass": ci["hi"] <= 0}
     viol = sum(m["constraint_violation"] for m in by[e].values())
     res["H4_no_constraint_violations"] = {"violations": viol, "pass": viol == 0}
+    if v1 and f"{e} - {v1}" in comps:
+        ci = comps[f"{e} - {v1}"]["missed_need"]
+        res["H5_v2_misses_fewer_than_v1"] = {"ci": [ci["lo"], ci["hi"]], "pass": ci["hi"] < 0}
+    if "max_human_contact_rate" in pre and e.startswith("E2_"):
+        n = sum(m["n_events"] for m in by[e].values())
+        unneeded = sum(m.get("unneeded_human_contacts", 0) for m in by[e].values())
+        rate = unneeded / max(1, n)
+        res["H6_unneeded_human_contacts"] = {"rate": round(rate, 4),
+                                             "threshold": pre["max_human_contact_rate"],
+                                             "pass": rate <= pre["max_human_contact_rate"]}
     return res
 
 

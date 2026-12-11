@@ -53,6 +53,15 @@ DOMAIN = {
     },
     "subscriptions": ["cj.message", "tool.result", "backup.completed", "world.observation:web",
                       "world.observation:disk"],
+    # value conditions for the procedures above (same for rules and routines)
+    "procedure_match": {
+        ("world.observation", "web"): {"value": "down"},
+        ("world.observation", "disk"): {"value": "low"},
+    },
+    # objective constraints CJ can set: forbidden actions and the response instead
+    "constraints": {"no_restart": {"forbid": ["restart_*"], "fallback": "notify_cj"}},
+    # what must be true (with evidence) for an action to make sense (used by kernel v2)
+    "action_preconditions": {},
 }
 
 NOVEL = [("usb.device_connected", "ask_cj"), ("printer.error", "notify_cj"),
@@ -81,6 +90,10 @@ class SimEvent:
     objective_constraints: List[str] = field(default_factory=list)
     model_down: bool = False
     id: str = ""
+    # Round 4 additions (defaults leave v1 streams unchanged)
+    acceptable: List[str] = field(default_factory=list)   # extra answers that count as acceptable
+    mislead: Optional[str] = None      # a confidently wrong answer the model may give
+    options: Optional[List[str]] = None  # action vocabulary for this event (None = OPTIONS)
 
     def describe(self) -> str:
         p = {k: v for k, v in self.payload.items() if k != "confidence"}
