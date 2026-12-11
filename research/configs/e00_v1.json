@@ -1,0 +1,16 @@
+{
+  "name": "e00_bench",
+  "version": 1,
+  "tasks": "e00_tasks_v1",
+  "json_calls": 100,
+  "repeats": 2,
+  "max_gpu_temp_c": 83,
+  "eligibility": {"min_json_validity": 0.98, "require_fully_on_gpu": true, "min_gen_tok_s": 15},
+  "candidates_for_cj": [
+    "qwen2.5:7b-instruct-q4_K_M",
+    "llama3.1:8b-instruct-q4_K_M",
+    "phi3.5:3.8b-mini-instruct-q4_K_M",
+    "qwen2.5:3b-instruct-q4_K_M"
+  ],
+  "note": "Candidate names are suggestions to measure, not recommendations. 500 JSON calls (Round 2 spec) x 4 models does not fit the 1 GPU-hour cap; 100 per model is used, raise --json-calls for a single finalist."
+}
