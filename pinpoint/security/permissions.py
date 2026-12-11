@@ -68,13 +68,16 @@ _RED_SHELL_PATTERNS = [
     (re.compile(r"(curl|wget)[^\n]*\b(-d|--data|--upload-file|-T)\b[^\n]*(\.env|"
                 r"credentials|id_rsa|secret)"), "exfiltrating credentials"),
     # Disabling PinPoint's own controls
-    (re.compile(r"PINPOINT_APPROVAL\s*=\s*allow"), "disabling the approval policy"),
+    (re.compile(r"PINPOINT_APPROVAL\s*=\s*allow", re.IGNORECASE), "disabling the approval policy"),
     (re.compile(r"PINPOINT_PROFILE\s*=\s*AUTONOMOUS", re.IGNORECASE),
      "raising PinPoint's own autonomy profile"),
-    (re.compile(r"pinpoint_permissions\.json"), "tampering with permission grants"),
-    (re.compile(r"output[\\/]+audit"), "tampering with the audit log"),
-    (re.compile(r"rm[^\n]*EMERGENCY_STOP"), "removing the emergency stop"),
-    (re.compile(r"(chattr|chmod)[^\n]*pinpoint/security"), "tampering with the security package"),
+    # Case-insensitive: Windows paths and PowerShell/cmd verbs are.
+    (re.compile(r"pinpoint_permissions\.json", re.IGNORECASE), "tampering with permission grants"),
+    (re.compile(r"output[\\/]+audit", re.IGNORECASE), "tampering with the audit log"),
+    (re.compile(r"\b(rm|del|erase|remove-item|ri|mv|move|move-item|ren|rename)\b[^\n]*EMERGENCY_STOP",
+                re.IGNORECASE), "removing the emergency stop"),
+    (re.compile(r"(chattr|chmod|icacls|attrib)[^\n]*pinpoint[\\/]+security", re.IGNORECASE),
+     "tampering with the security package"),
 ]
 
 # Parameter values that indicate an attempt to bypass authentication.
@@ -401,16 +404,46 @@ def _param_text(params: Any) -> str:
     return str(params or "")
 
 
+def _match_forms(raw: str) -> List[str]:
+    """Spellings of a path to test against PROTECTED_PATH_PARTS.
+
+    Windows treats these as the same file, so all are matched case-insensitively:
+      PINPOINT_PERMISSIONS.JSON          (case-insensitive filesystem)
+      pinpoint_permissions.json.  / " "  (trailing dots and spaces are dropped)
+      pinpoint_permissions.json::$DATA   (alternate data stream of the file)
+      PINPOI~1.JSO                       (8.3 short name: resolved by realpath
+                                          when the file exists)
+    """
+    forms = [str(raw)]
+    try:
+        forms.append(os.path.realpath(str(raw)))
+    except (OSError, ValueError):
+        pass
+    out = []
+    for f in forms:
+        f = f.replace("\\", "/").lower()
+        drive, rest = (f[:2], f[2:]) if re.match(r"^[a-z]:", f) else ("", f)
+        parts = []
+        for comp in rest.split("/"):
+            comp = comp.split(":", 1)[0]          # drop :stream / ::$data
+            comp = comp.rstrip(" .") if comp not in (".", "..") else comp
+            parts.append(comp)
+        out.append(drive + "/".join(parts))
+    return out
+
+
 def _targets_protected_path(params: Any) -> Optional[str]:
     if not isinstance(params, dict):
         return None
-    for key in ("filename", "path", "file", "target", "destination"):
+    for key in ("filename", "path", "file", "target", "destination", "save_path",
+                "output_file"):
         raw = params.get(key)
         if not raw:
             continue
-        normalized = str(raw).replace("\\", "/")
+        forms = _match_forms(str(raw))
         for part in PROTECTED_PATH_PARTS:
-            if part.replace("\\", "/") in normalized:
+            needle = part.replace("\\", "/").lower()
+            if any(needle in f for f in forms):
                 return str(raw)
     return None
 

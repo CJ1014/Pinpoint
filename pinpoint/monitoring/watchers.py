@@ -233,13 +233,17 @@ class CommandWatcher(Watcher):
             return self.state or UNKNOWN
         if self._probe is not None:
             return self._probe()
+        # Gate 0B: the command is model-authored, so it runs in the OS sandbox
+        # (no host files, no network). No sandbox means the watcher reports
+        # UNKNOWN rather than running it on the host.
         try:
-            completed = subprocess.run(self.command, shell=True, capture_output=True,
-                                       text=True, timeout=self.timeout,
-                                       cwd=self.cwd or None)
-            return UP if completed.returncode == 0 else DOWN
+            from pinpoint import sandbox
+            res = sandbox.run(["/bin/sh", "-c", self.command],
+                              limits={"timeout_s": max(1, int(self.timeout))},
+                              caller="command_watcher")
+            return UP if res.exit_code == 0 and not res.timed_out else DOWN
         except Exception:
-            return DOWN
+            return self.state or UNKNOWN
 
     def _transition_events(self, previous: str, current: str) -> List[E.Event]:
         if current == DOWN:

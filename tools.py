@@ -114,6 +114,50 @@ if _boundary is not None:
     _boundary.configure(repo_root=ROOT_DIR, sandbox_roots=lambda: [OUTPUT_DIR],
                         resolver=_boundary_resolve)
 
+# Gate 0B: model-authored code runs only inside the OS sandbox, never on the host.
+try:
+    from pinpoint import sandbox as _sandbox
+except Exception:  # pragma: no cover - defensive: no sandbox module means no execution
+    _sandbox = None
+
+
+def _in_output(path: str) -> bool:
+    try:
+        p = os.path.normcase(os.path.realpath(path))
+        root = os.path.normcase(os.path.realpath(OUTPUT_DIR))
+        return os.path.commonpath([p, root]) == root
+    except ValueError:
+        return False
+
+
+def _sandboxed(argv, directory: str = "", *, caller: str, timeout_s: int = 120,
+               apply_back: bool = True, extra_files=None):
+    """Run argv in the sandbox. `directory` (copied in, results written back)
+    must be inside output/; anything else runs with an empty workspace.
+    Returns (Result | None, refusal_message | "")."""
+    if _sandbox is None:
+        return None, _SANDBOX_MISSING
+    if not _sandbox.available():
+        return None, _sandbox.UNAVAILABLE_MESSAGE.format(reason=_sandbox.status().get("reason"))
+    files = {}
+    use_dir = bool(directory) and os.path.isdir(directory) and _in_output(directory)
+    try:
+        if use_dir:
+            files = _sandbox.collect_dir(directory)
+        files.update(extra_files or {})
+        res = _sandbox.run(argv, files=files, limits={"timeout_s": timeout_s,
+                           "cpu_s": timeout_s}, caller=caller)
+    except _sandbox.SandboxUnavailable as e:
+        return None, _sandbox.UNAVAILABLE_MESSAGE.format(reason=e)
+    except ValueError as e:
+        return None, f"Refused: {e}"
+    if use_dir and apply_back and res.outputs:
+        _sandbox.apply_outputs(res.outputs, directory)
+    return res, ""
+
+
+_SANDBOX_MISSING = "Refused: the sandbox module failed to load, so no generated code can run."
+
 
 def set_dev_mode(flag: bool) -> None:
     global _dev_mode_active
@@ -781,37 +825,24 @@ def list_files() -> str:
 
 
 def run_python(filename: str) -> str:
+    """Run a Python file from the project inside the OS sandbox (Gate 0B).
+    The file's directory is copied in; new or changed files are copied back."""
     path = _safe_path(filename)
     if not os.path.exists(path):
         return f"File not found: {path}"
-    cwd = os.path.dirname(path) or OUTPUT_DIR
-    try:
-        result = subprocess.run(
-            [sys.executable, path],
-            capture_output=True,
-            text=True,
-            timeout=300,
-            cwd=cwd,
-        )
-        out = result.stdout.strip()
-        err = result.stderr.strip()
-        parts = []
-        if out:
-            parts.append(f"stdout:\n{out}")
-        if err:
-            parts.append(f"stderr:\n{err}")
-        parts.append(f"exit code: {result.returncode}")
-        output = "\n".join(parts)
-        if result.returncode != 0 and err:
-            # Extract the most useful error line for searching
-            first_err = next((l for l in err.splitlines() if l.strip()), err[:120])
-            output += f"\n\n[HINT: Call search_web(\"{first_err[:100]}\") to find a fix for this error.]"
-        return output
-    except subprocess.TimeoutExpired:
-        return "Execution timed out after 300 seconds."
-    except Exception as e:
-        return f"Error running script: {e}"
-
+    directory = os.path.dirname(path) or OUTPUT_DIR
+    if not _in_output(directory):
+        return f"Refused: run_python only runs files inside {OUTPUT_DIR}."
+    res, refusal = _sandboxed(["{python}", os.path.basename(path)], directory,
+                              caller="run_python", timeout_s=120)
+    if refusal:
+        return refusal
+    output = res.summary()
+    err = res.stderr.strip()
+    if res.exit_code not in (0, None) and err:
+        first_err = next((l for l in reversed(err.splitlines()) if l.strip()), err[:120])
+        output += f"\n\n[HINT: Call search_web(\"{first_err[:100]}\") to find a fix for this error.]"
+    return output
 
 def check_js(filename: str) -> str:
     """Check JavaScript inside an HTML file for errors using Node.js (if available)
@@ -1073,21 +1104,24 @@ def _verify_run_file(path: str) -> tuple:
         if any(sig in src.lower() for sig in _BLOCKING_SIGNALS):
             return True, True, f"{name}: syntax OK (long-running app — not fully executed)"
 
-        # Otherwise run it with a short verification timeout.
-        try:
-            result = subprocess.run(
-                [sys.executable, path], capture_output=True, text=True,
-                timeout=20, cwd=os.path.dirname(path) or OUTPUT_DIR,
-            )
-            err = (result.stderr or "").strip()
-            if result.returncode != 0 and err:
-                first = next((l for l in err.splitlines() if l.strip()), err[:200])
-                return True, False, f"{name}: exited {result.returncode}\n{first[:300]}"
-            return True, True, f"{name}: ran clean (exit 0)"
-        except subprocess.TimeoutExpired:
+        # Otherwise run it in the sandbox with a short verification timeout.
+        # Verification never writes files back into the project.
+        directory = os.path.dirname(path) or OUTPUT_DIR
+        if not _in_output(directory):
+            return False, True, f"{name}: syntax OK (outside output/, not executed)"
+        res, refusal = _sandboxed(["{python}", os.path.basename(path)], directory,
+                                  caller="verify", timeout_s=20, apply_back=False)
+        if refusal:
+            return False, True, f"{name}: syntax OK (not executed: no sandbox)"
+        if res.timed_out:
             return True, True, f"{name}: still running after 20s (likely long-running — syntax OK)"
-        except Exception as e:
-            return True, False, f"{name}: failed to run ({e})"
+        err = (res.stderr or "").strip()
+        if res.exit_code != 0 and err:
+            first = next((l for l in err.splitlines() if l.strip()), err[:200])
+            return True, False, f"{name}: exited {res.exit_code}\n{first[:300]}"
+        if res.exit_code != 0:
+            return True, False, f"{name}: exited {res.exit_code} {res.error}".strip()
+        return True, True, f"{name}: ran clean (exit 0, sandboxed)"
 
     if ext in (".html", ".htm"):
         report = []
@@ -1653,30 +1687,15 @@ def pip_install(package: str) -> str:
 
 
 def run_shell(command: str, cwd: str = "") -> str:
-    working_dir = os.path.expandvars(os.path.expanduser(cwd)) if cwd else ROOT_DIR
-    try:
-        result = subprocess.run(
-            command,
-            shell=True,
-            capture_output=True,
-            text=True,
-            timeout=300,
-            cwd=working_dir,
-        )
-        out = result.stdout.strip()
-        err = result.stderr.strip()
-        parts = []
-        if out:
-            parts.append(f"stdout:\n{out[:4000]}")
-        if err:
-            parts.append(f"stderr:\n{err[:1000]}")
-        parts.append(f"exit code: {result.returncode}")
-        return "\n".join(parts) if parts else "Command completed with no output."
-    except subprocess.TimeoutExpired:
-        return "Command timed out after 300 seconds."
-    except Exception as e:
-        return f"Error running command: {e}"
-
+    """Run a shell command inside the OS sandbox (Gate 0B). It sees only /usr
+    and, if `cwd` is inside output/, a copy of that directory. No network, no
+    access to the repo, credentials, or the rest of the machine."""
+    working_dir = os.path.expandvars(os.path.expanduser(cwd)) if cwd else ""
+    res, refusal = _sandboxed(["/bin/sh", "-c", command], working_dir,
+                              caller="run_shell", timeout_s=300)
+    if refusal:
+        return refusal
+    return res.summary()
 
 def get_system_info() -> str:
     info = []
@@ -1809,26 +1828,12 @@ def start_server(port: int = 8080) -> str:
 
 
 def run_gui(filename: str) -> str:
+    """Disabled by Gate 0B: a GUI program needs the desktop, which the sandbox
+    deliberately does not provide. CJ can run it himself."""
     path = _safe_path(filename)
-    if not os.path.exists(path):
-        return f"File not found: {path}"
-    cwd = os.path.dirname(path) or OUTPUT_DIR
-    try:
-        if platform.system() == "Windows":
-            subprocess.Popen(
-                [sys.executable, path],
-                cwd=cwd,
-                creationflags=subprocess.CREATE_NEW_CONSOLE,
-            )
-        else:
-            subprocess.Popen(
-                [sys.executable, path],
-                cwd=cwd,
-            )
-        return f"Launched {path} in a new window."
-    except Exception as e:
-        return f"Error launching GUI: {e}"
-
+    return ("Refused: GUI programs cannot run inside the sandbox (it has no access to "
+            "the desktop), and generated code does not run outside it. CJ can run it "
+            f"himself after reading it:\n  python \"{path}\"")
 
 # ── Web tools ───────────────────────────────────────────────
 
@@ -3568,42 +3573,40 @@ def get_specialization() -> str:
 
 # ── Automated Testing ──────────────────────────────────────
 
+_TEST_DRIVER = """
+import sys
+try:
+    import pytest
+except ImportError:
+    pytest = None
+if pytest is not None:
+    sys.exit(pytest.main(["-q", "--tb=short", "-p", "no:cacheprovider", "."]))
+import unittest
+suite = unittest.defaultTestLoader.discover(".", pattern="test_*.py")
+r = unittest.TextTestRunner(verbosity=2).run(suite)
+sys.exit(0 if r.wasSuccessful() else 1)
+"""
+
+
 def run_tests(directory: str = "") -> str:
-    """Discover and run tests in the current project or specified directory.
+    """Discover and run tests in the current project, inside the OS sandbox.
 
-    Looks for test files (test_*.py, *_test.py) and runs them with pytest or unittest.
-    Returns a summary of pass/fail results.
-
-    Use this to validate your code before calling done().
+    Uses pytest if the sandbox interpreter has it, otherwise unittest.
+    Test runs never write files back to the project.
     """
     path = _safe_path(directory) if directory else get_project_dir()
     if not os.path.isdir(path):
         return f"Directory not found: {path}"
-
-    try:
-        # Try pytest first (more powerful)
-        result = subprocess.run(
-            ["pytest", path, "-v", "--tb=short"],
-            capture_output=True, text=True, timeout=120, cwd=ROOT_DIR
-        )
-        if result.returncode == 0 or "passed" in result.stdout:
-            return f"Tests passed!\n\n{result.stdout[-2000:]}"
-        else:
-            return f"Tests failed:\n\n{result.stdout[-2000:]}\n\n{result.stderr[-1000:]}"
-    except FileNotFoundError:
-        # Fall back to unittest
-        try:
-            result = subprocess.run(
-                [sys.executable, "-m", "unittest", "discover", "-s", path, "-p", "test_*.py", "-v"],
-                capture_output=True, text=True, timeout=120
-            )
-            if result.returncode == 0:
-                return f"All tests passed!\n\n{result.stdout[-2000:]}"
-            else:
-                return f"Some tests failed:\n\n{result.stdout[-2000:]}"
-        except Exception as e:
-            return f"Could not run tests: {e}. Install pytest: pip install pytest"
-
+    if not _in_output(path):
+        return f"Refused: run_tests only runs tests inside {OUTPUT_DIR}."
+    res, refusal = _sandboxed(["{python}", "_pinpoint_test_driver.py"], path,
+                              caller="run_tests", timeout_s=120, apply_back=False,
+                              extra_files={"_pinpoint_test_driver.py": _TEST_DRIVER.encode()})
+    if refusal:
+        return refusal
+    if res.exit_code == 0:
+        return f"Tests passed!\n\n{res.stdout[-2000:]}{res.stderr[-1000:]}"
+    return f"Tests failed:\n\n{res.stdout[-2000:]}\n\n{res.stderr[-1000:]}"
 
 def write_test(filename: str, test_code: str) -> str:
     """Write a test file for your code.
