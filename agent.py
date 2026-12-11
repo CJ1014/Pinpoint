@@ -95,6 +95,26 @@ else:
 # If not: ollama pull llama3.1:8b  (~5 GB, very reliable tool use)
 AGENT_MODEL = os.environ.get("AGENT_MODEL", "qwen2.5-coder:14b" if LLM_PROVIDER == "ollama" else MODEL)
 
+def _egress():
+    """D8: privacy egress filter. If it cannot load, cloud calls fail closed."""
+    from pinpoint.privacy import egress
+    return egress
+
+
+def _openai_is_local() -> bool:
+    return _egress().is_local(OLLAMA_BASE_URL)
+
+
+def _cloud_filter(messages: list, system: str = "", *, provider: str, model: str):
+    """Redact and log a prompt bound for a non-local provider. Local calls pass
+    through untouched (nothing leaves the machine)."""
+    eg = _egress()
+    msgs, sys_txt, counts = eg.filter_messages(messages, system)
+    eg.record(provider, provider=provider, model=model or "", messages=msgs,
+              system=sys_txt, counts=counts)
+    return msgs, sys_txt
+
+
 def get_llm_client(timeout: float = 120.0):
     """Factory function to get the appropriate LLM client (local, Ollama or Claude API)."""
     if LLM_PROVIDER == "local":
@@ -106,9 +126,11 @@ def get_llm_client(timeout: float = 120.0):
         if not ANTHROPIC_API_KEY:
             raise ValueError("ANTHROPIC_API_KEY environment variable not set. Set LLM_PROVIDER=ollama or provide ANTHROPIC_API_KEY for Claude.")
         from anthropic import Anthropic
-        return Anthropic(api_key=ANTHROPIC_API_KEY, timeout=timeout)
+        return Anthropic(api_key=ANTHROPIC_API_KEY, timeout=timeout,
+                         http_client=_egress().http_client(timeout))
     else:
-        return OpenAI(base_url=OLLAMA_BASE_URL, api_key="ollama", timeout=timeout)
+        return OpenAI(base_url=OLLAMA_BASE_URL, api_key="ollama", timeout=timeout,
+                      http_client=_egress().http_client(timeout))
 MAX_ITERATIONS = 200
 
 # Tools that are safe to run concurrently — read-only / no shared state
@@ -169,6 +191,8 @@ def chat_completion(client, messages: list, temperature: float = 1.0, max_tokens
                                  stop=stop)
 
     if LLM_PROVIDER == "claude":
+        filtered_messages, extracted_system = _cloud_filter(
+            filtered_messages, extracted_system, provider="anthropic", model=_model)
         if stream:
             # Claude streaming returns events, we need to adapt them to OpenAI format
             response = client.messages.stream(
@@ -213,7 +237,10 @@ def chat_completion(client, messages: list, temperature: float = 1.0, max_tokens
 
             return ResponseAdapter(response.content[0].text)
     else:
-        # Standard OpenAI API (Ollama)
+        # Standard OpenAI API (Ollama). If OLLAMA_BASE_URL points off-machine,
+        # it is a cloud call and gets the same minimisation.
+        if not _openai_is_local():
+            messages, _ = _cloud_filter(messages, provider=OLLAMA_BASE_URL, model=_model)
         if stream:
             return client.chat.completions.create(
                 model=_model,
@@ -1428,7 +1455,8 @@ TOOLS = [
 
 def run(logger: Optional[logging.Logger] = None, order: str = "", interrupt_queue: Optional[queue.Queue] = None,
         other_goals: list = None, write_lock=None, dev_mode: bool = False) -> str:
-    client = OpenAI(base_url=OLLAMA_BASE_URL, api_key="ollama", timeout=300.0)
+    client = OpenAI(base_url=OLLAMA_BASE_URL, api_key="ollama", timeout=300.0,
+                    http_client=_egress().http_client(300.0))
 
     # Filter tools based on mode: dev_mode allows self-modification, normal mode restricts it
     active_tools = TOOLS
@@ -1866,7 +1894,9 @@ def run(logger: Optional[logging.Logger] = None, order: str = "", interrupt_queu
             try:
                 stream_kwargs = dict(
                     model=AGENT_MODEL,  # gemma2:9b lacks tool support; use AGENT_MODEL here
-                    messages=messages,
+                    messages=(messages if _openai_is_local() else
+                              _cloud_filter(messages, provider=OLLAMA_BASE_URL,
+                                            model=AGENT_MODEL)[0]),
                     temperature=0.85,
                     stream=True,
                     tools=active_tools,

@@ -2399,7 +2399,9 @@ def deep_think(problem: str, passes: int = 4) -> str:
     except Exception:
         _default_model = "gemma2:9b"
     model = os.environ.get("OLLAMA_MODEL", _default_model)
-    client = OpenAI(base_url=base_url, api_key="ollama", timeout=120.0)
+    from pinpoint.privacy import egress as _egress  # D8: logs/blocks non-local egress
+    client = OpenAI(base_url=base_url, api_key="ollama", timeout=120.0,
+                    http_client=_egress.http_client(120.0))
 
     passes = max(2, min(int(passes), 6))
     prompts = [

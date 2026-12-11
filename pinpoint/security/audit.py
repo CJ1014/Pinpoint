@@ -46,6 +46,15 @@ def _redact_value(value: Any) -> Any:
         out = value
         for pattern in _SECRET_VALUE_PATTERNS:
             out = pattern.sub(_REDACTED, out)
+        # D8: the literal values of secret-named environment variables, whatever
+        # their shape (a key that matches no pattern is still a key).
+        try:
+            from pinpoint.privacy.egress import _secret_env_values
+            for secret in _secret_env_values():
+                if secret in out:
+                    out = out.replace(secret, _REDACTED)
+        except Exception:
+            pass
         if len(out) > _MAX_VALUE_LEN:
             out = out[:_MAX_VALUE_LEN] + "…"
         return out
