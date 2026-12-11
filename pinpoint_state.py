@@ -259,7 +259,34 @@ def build_state_prompt(state: dict) -> str:
     return "\n".join(lines)
 
 
+def build_continuity_prompt(state: dict) -> str:
+    """Factual continuity for the system prompt (Halfspace Round 1).
+
+    Replaces :func:`build_state_prompt` in live prompts. Only things that
+    actually happened are included — session count, recent builds and their
+    recorded outcome, and the task currently in progress. No mood, personality
+    scores, trust/connection scores or "inner struggle".
+    """
+    lines = [f"=== CONTINUITY (session #{state.get('session_count', 0)}) ==="]
+    builds = state.get("builds") or []
+    if builds:
+        recent = builds[-5:]
+        ok = sum(1 for b in recent if b.get("success"))
+        lines.append(f"Recent builds (recorded outcome): {ok}/{len(recent)} succeeded")
+        for b in recent[-3:]:
+            mark = "ok" if b.get("success") else "failed"
+            lines.append(f"  - [{mark}] {str(b.get('task', ''))[:80]}")
+    pursuit = state.get("current_pursuit")
+    if isinstance(pursuit, dict) and pursuit.get("text"):
+        lines.append(f"In progress: {pursuit['text'][:120]}")
+    if len(lines) == 1:
+        lines.append("No recorded history yet.")
+    return "\n".join(lines)
+
+
 # ── Affinities: what she likes and hates ─────────────────────────────────────
+# Retired from live prompts and decisions (Halfspace Round 1). Kept so existing
+# pinpoint_state.json files still load; see docs/archive/LEGACY_PERSONALITY.md.
 def _clamp_aff(v: float) -> float:
     return max(-100.0, min(100.0, v))
 

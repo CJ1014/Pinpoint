@@ -28,8 +28,16 @@ class Example:
 
 
 def read_jsonl(path: str, text_key: str = "text") -> Iterator[Example]:
-    """Stream a .jsonl corpus. Skips malformed lines loudly rather than silently."""
+    """Stream a .jsonl corpus. Skips malformed lines loudly rather than silently.
+
+    Rows without ``text_key`` used to be dropped silently, which is how a
+    1000-row ``{"user", "assistant"}`` dataset produced 0 training examples
+    (see docs/archive/GPT2_EXPERIMENT.md). They are now counted and reported,
+    with the keys that were actually present.
+    """
     bad = 0
+    missing = 0
+    seen_keys: set = set()
     with open(path, encoding="utf-8") as fh:
         for lineno, line in enumerate(fh, 1):
             line = line.strip()
@@ -42,11 +50,18 @@ def read_jsonl(path: str, text_key: str = "text") -> Iterator[Example]:
                 if bad <= 5:
                     print(f"  [data] skipping malformed line {lineno} of {path}")
                 continue
-            text = obj.get(text_key)
+            text = obj.get(text_key) if isinstance(obj, dict) else None
             if isinstance(text, str) and text.strip():
                 yield Example(text=text, source=obj.get("source", os.path.basename(path)))
+            else:
+                missing += 1
+                if isinstance(obj, dict):
+                    seen_keys.update(list(obj.keys())[:10])
     if bad:
         print(f"  [data] {path}: skipped {bad} malformed line(s)")
+    if missing:
+        print(f"  [data] WARNING {path}: {missing} row(s) had no usable '{text_key}' "
+              f"field and were skipped. Keys found: {sorted(seen_keys)[:10]}")
 
 
 def read_text_dir(path: str, suffix: str = ".txt") -> Iterator[Example]:

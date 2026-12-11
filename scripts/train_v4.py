@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Train the PinPoint v4 local model.
+"""ARCHIVED (Halfspace Round 1): the GPT-2 v4 experiment is preserved for
+research, not active development. Training commands refuse to run unless you
+pass --archived-ok. Read docs/archive/GPT2_EXPERIMENT.md first.
+
+Train the PinPoint v4 local model.
 
 Two stages, run in order:
 
@@ -267,7 +271,16 @@ def main() -> int:
     cs.add_argument("path", nargs="?", default="data/persona_generated.jsonl")
     cs.set_defaults(func=cmd_corpus_stats)
 
+    ap.add_argument("--archived-ok", action="store_true",
+                    help="acknowledge this experiment is archived and run anyway")
     args = ap.parse_args()
+    # Halfspace Round 1: do not resume GPT-2 training by accident. Inspection
+    # commands (dump-persona, corpus-stats) still work.
+    if args.func in (cmd_corpus, cmd_persona, cmd_generate, cmd_collect) \
+            and not args.archived_ok:
+        sys.exit("This experiment is ARCHIVED (Halfspace Round 1 decision). Training and "
+                 "paid data generation are disabled.\nSee docs/archive/GPT2_EXPERIMENT.md. "
+                 "To run it anyway for research, add --archived-ok before the command.")
     return args.func(args)
 
 

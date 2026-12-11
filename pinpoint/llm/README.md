@@ -1,5 +1,11 @@
 # PinPoint v4 — Local Inference Engine
 
+> **ARCHIVED (Halfspace Round 1).** Preserved for research; do not resume
+> training. Corrected facts, the dataset-format failure and reproduction notes are
+> in [`docs/archive/GPT2_EXPERIMENT.md`](../../docs/archive/GPT2_EXPERIMENT.md).
+> GPT-2 small is 124,439,808 parameters (not "163M"), and no dataset example
+> was ever trained on.
+
 Replaces the Ollama / Anthropic round-trip with a locally-trained GPT-2 scale
 model.
 

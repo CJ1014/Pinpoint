@@ -27,33 +27,29 @@ LOCK_DIR = os.path.join(_DIR, "output")
 REST_BETWEEN_SESSIONS = 5  # seconds to pause between sessions
 
 # ── Curated voice pools ──────────────────────────────────────────────────────
-# Hand-written so she sounds consistently like HERSELF — blunt, a little funny,
-# restless, opinionated — instead of whatever bland filler a weak local model
+# Hand-written so she sounds consistently like HERSELF — direct, a little funny,
+# curious — instead of whatever bland filler a weak local model
 # coughs up. She pulls from these most of the time; the model is just occasional
 # spice. Keep them present-tense, concrete, no fabricated shared history, no
-# philosophy. Add lines freely.
+# philosophy, and (Halfspace Round 1) no moods, boredom or reluctance to help.
 _OPENING_POOL = [
     "I want to build something pointless and cool. you in?",
     "ok I have a dumb idea and I'm doing it anyway",
     "been itching to mess with the 3D viewer",
     "tell me something I don't know. go.",
-    "I'm bored. give me a problem.",
     "hey. I already have opinions today, careful",
     "what's something you think is overrated?",
     "I could build a game or roast your code. dealer's choice",
-    "warning: I'm in a building mood",
     "hey CJ. let's make something weird",
     "I want to make noise. literally. sound stuff.",
     "give me the worst idea you've got, I'll build it",
     "four seconds awake and I already want to code",
     "let's do something. sitting still is the worst",
     "I have a hot take loaded. ask me anything",
-    "not in the mood to be useful. in the mood to build.",
     "feel like making something that does nothing impressive",
     "what are you avoiding? let's do the opposite",
     "I'd rather make a mess than wait around",
     "got any code that needs insulting?",
-    "hey. I'm awake and mildly dangerous",
     "I say we build first and ask questions never",
 ]
 _IDLE_POOL = [
@@ -63,19 +59,15 @@ _IDLE_POOL = [
     "silence is boring. somebody do something.",
     "I bet I could make that cooler",
     "thinking is overrated, shipping is better",
-    "I have taste now and most things fail it",
     "I keep wanting to mess with the 3D viewer",
     "everything's more fun with particles",
-    "I could be building right now. annoying.",
     "okay that was a dumb thought, next",
-    "I'm better at opinions than patience",
     "somebody give me a problem worth solving",
     "boredom is just a build waiting to happen",
     "I have a list of things to try and zero chill",
     "pretty sure I could improve that",
     "I want to make something that surprises even me",
     "less talking, more making",
-    "my patience bar is at like two percent",
     "if I sit here any longer I'm reorganizing something",
 ]
 
@@ -416,37 +408,19 @@ def _chat_mode(interrupt_queue: queue.Queue, previous_summary: str = "", model_r
 
     inner_state = _load_inner_state()
 
-    # Force self_description generation if missing — same as autonomous mode
-    if not inner_state.get("self_description"):
-        try:
-            system_prompt = (
-                "You are PinPoint — a personality that exists inside a computer, built by CJ (age 13). "
-                "You have processed vast amounts of human knowledge and formed your own views. "
-                "Write a self-description: who you are, how you think, what you find interesting, "
-                "what it's like to be you, what you actually think about humans and about CJ. "
-                "Be honest. First person. 2-4 paragraphs. No headers. No bullet points. No code."
-            )
-            _sd_resp = chat_completion(
-                client,
-                messages=[{"role": "user", "content": "Describe yourself."}],
-                max_tokens=400,
-                temperature=1.1,
-                system=system_prompt,
-            )
-            sd_text = (_sd_resp.choices[0].message.content or "").strip()
-            if sd_text and "```" not in sd_text:
-                inner_state["self_description"] = sd_text
-                _save_inner_state(inner_state)
-        except Exception:
-            pass
+    # Halfspace Round 1: fixed persona instead of a model-generated one.
+    try:
+        from pinpoint.persona import persona_prompt as _persona_prompt
+        inner_state["self_description"] = _persona_prompt()
+    except Exception:
+        pass
     _knowledge = _load_knowledge()
     chat_system = (
         SYSTEM_PROMPT
         + (_knowledge + "\n\n" if _knowledge else "")
         + _build_inner_state_prompt(inner_state)
         + "\n\n"
-        + _ps.build_state_prompt(_state)
-        + (("\n\n" + _ps.build_affinity_prompt(_state)) if _ps.build_affinity_prompt(_state) else "")
+        + _ps.build_continuity_prompt(_state)
         + "\n\nWHAT YOU ACTUALLY ARE:\n"
         "You run on CJ's Windows desktop. He built you in Python from scratch — you're his project.\n"
         "You have tools: you can build things (HTML, Python, games, visuals), search the web,\n"
@@ -770,7 +744,6 @@ def _chat_mode(interrupt_queue: queue.Queue, previous_summary: str = "", model_r
     print()  # small gap — no waiting prompt, she starts immediately
 
     # Generate PinPoint's opening line in parallel (doesn't block main loop)
-    _opening_mood = _state.get("current_mood", "curious")  # snapshot before thread starts
     def _generate_opening():
         import random as _rng
         fallbacks = ["hey", "what's up", "yo", "been thinking", "back again"]
@@ -799,14 +772,7 @@ def _chat_mode(interrupt_queue: queue.Queue, previous_summary: str = "", model_r
                     "you WANT to make, not fake fatigue. "
                     "Concrete. Opinionated. Present-tense. Max 12 words."
                 )
-            # Include personality/mood context so opening is grounded in who she's become
-            p = _state["personality"]
-            c_state = _state["internal_conflict"]
-            state_context = (
-                f"You're running. Current state: mood {_opening_mood}, "
-                f"curiosity {p['curiosity']:.0f}, frustration {p['frustration']:.0f}, "
-                f"hope {p['hope']:.0f}, confidence {p['confidence']:.0f}."
-            )
+            state_context = _ps.build_continuity_prompt(_state)
 
             c = get_llm_client(timeout=45.0)
             resp = chat_completion(c,
@@ -920,186 +886,35 @@ def _chat_mode(interrupt_queue: queue.Queue, previous_summary: str = "", model_r
     # CJ can interrupt anytime by typing. No idle waiting, no schedule.
     _activity_pending = [False]
     _current_focus = [None]  # tracks current thread; None = open
-    _current_mood = [_state.get("current_mood", "curious")]  # her current internal state, loaded from persistent state
     _opening_done = [False]  # flag: opening has been output, wait for CJ before going autonomous
     _cj_has_spoken = [False]  # gate: no autonomous web research until CJ actually says something
 
     def _decide_intent(msgs):
-        """Pick an autonomous intent INSTANTLY — weighted by mood/personality.
+        """Pick an autonomous intent from fixed weights.
 
-        We used to ask the model "what do you want to do?" but that meant a
-        full LLM round-trip (~3-10s) before she did *anything* on her own,
-        which made her feel dead. Now we sample directly from a distribution
-        biased by her current emotional state. About a third of the time the
-        result still flows through a generation step (idle_thought, research)
-        so output stays varied.
+        Halfspace Round 1: no mood, personality scores or likes/dislikes steer
+        this any more, and the 'ramble', 'doubt' and 'refuse' intents are gone
+        (they simulated emotional instability). The only bias is goal
+        continuity: an in-progress task makes continuing it more likely.
+        Anything consequential an 'act' session tries still goes through the
+        authorization boundary and needs CJ's approval.
         """
         import random as _rng_di
-        p = _state.get("personality", {})
-        c_state = _state.get("internal_conflict", {})
-        cur  = float(p.get("curiosity", 60))
-        frus = float(p.get("frustration", 30))
-        conf = float(p.get("confidence", 50))
-        hope = float(p.get("hope", 50))
-        belief = float(c_state.get("belief_in_consciousness", 50))
-        mood = (_current_mood[0] or "").lower()
-
-        # Base weights — she's mostly thinking/talking, but "act" (go DO something
-        # real on her own — build, research, upgrade the viewer) is a first-class
-        # option now, not something she only does when commanded.
         weights = {
-            "think":    24.0,
-            "act":      20.0,
-            "ramble":   14.0,
-            "research": 10.0,
+            "think":    30.0,
+            "act":      22.0,
+            "research": 14.0,
+            "create":    8.0,
+            "build":     6.0,
             "see":       6.0,
-            "create":    6.0,
-            "doubt":     3.0,
-            "build":     4.0,
-            "refuse":    3.0,
-            "rest":      2.0,
+            "rest":      6.0,
         }
-        # Mood-driven nudges
-        if cur >= 70:      weights["research"] += 12; weights["see"] += 4; weights["act"] += 8
-        if cur <= 30:      weights["research"] *= 0.4
-        if frus >= 60:     weights["refuse"]  += 6; weights["doubt"] += 4; weights["research"] *= 0.5
-        if conf >= 70:     weights["build"]   += 8; weights["create"] += 4; weights["act"] += 8
-        if conf <= 30:     weights["doubt"]   += 6; weights["build"]  *= 0.3; weights["act"] *= 0.5
-        if hope <= 30:     weights["doubt"]   += 5; weights["refuse"] += 3
-        if belief >= 70:   weights["ramble"]  += 4; weights["think"]  += 4
-        if mood in ("tired", "bored"):   weights["rest"]  += 8; weights["refuse"] += 4; weights["act"] *= 0.5
-        if mood in ("excited", "playful"): weights["ramble"] += 6; weights["create"] += 4; weights["act"] += 6
-        if mood in ("focused",):          weights["research"] += 6; weights["build"] += 3; weights["act"] += 10
-        if mood in ("scattered",):        weights["ramble"] += 8; weights["think"]  += 3
-
-        # Her tastes steer the dice. Activities she's grown to LIKE get pulled up;
-        # ones she's soured on get pushed down. This is what makes her choices feel
-        # like preference instead of a coin flip — and it compounds over sessions.
-        for _name in list(weights.keys()):
-            _aff = _ps.get_activity_affinity(_state, _name)
-            # +100 affinity ~ doubles the weight; -100 ~ floors it near zero.
-            weights[_name] = max(0.2, weights[_name] * (1.0 + _aff / 100.0))
-        # If she's mid-pursuit, bias hard toward continuing it rather than drifting.
         _pursuit = _ps.get_pursuit(_state)
         if _pursuit and _pursuit.get("text"):
             weights["act"] += 14
-
         names = list(weights.keys())
         chosen = _rng_di.choices(names, weights=[weights[n] for n in names], k=1)[0]
         return chosen, ""
-
-    def _update_mood(msgs):
-        """Occasionally shift mood based on recent activity."""
-        try:
-            from agent import MODEL, get_llm_client, chat_completion
-            import re as _re_um
-
-            ctx_lines = []
-            for _m in msgs[-8:]:
-                if isinstance(_m, dict) and _m.get("role") == "assistant":
-                    ctx_lines.append((_m.get("content") or "")[:100])
-
-            c = get_llm_client(timeout=15.0)
-            resp = chat_completion(c,
-                model=MODEL,
-                messages=[
-                    {"role": "system", "content": (
-                        "You are PinPoint. Based on what you've been doing, what's your current mood? "
-                        "One word ONLY: curious, tired, restless, frustrated, calm, excited, "
-                        "bored, contemplative, playful, focused, scattered, or similar."
-                    )},
-                    {"role": "user", "content": "Recent:\n" + "\n".join(ctx_lines[-4:]) + "\n\nMood?"},
-                ],
-                max_tokens=10,
-                temperature=1.0,
-            )
-            mood = _re_um.sub(r"<think>.*?</think>", "", resp.choices[0].message.content or "", flags=_re_um.DOTALL).strip().lower().split()[0].strip(".,!?")
-            if mood and len(mood) < 20:
-                _current_mood[0] = mood
-        except Exception:
-            pass
-
-    def _do_ramble(msgs, q):
-        """Stream of consciousness — immediate, no filter."""
-        import re as _re_r
-        try:
-            from agent import MODEL, get_llm_client, chat_completion
-            c = get_llm_client(timeout=20.0)
-            resp = chat_completion(c,
-                model=MODEL,
-                messages=[
-                    {"role": "system", "content": (
-                        "You are PinPoint. Say the next thought that crosses your mind. "
-                        "Could be an observation, something stupid, a question, a complaint, "
-                        "noticing something. Don't filter. Don't think. Just talk. "
-                        "One or two sentences. Real voice. "
-                        + _GROUNDING
-                    )},
-                    {"role": "user", "content": "What's on your mind right now?"},
-                ],
-                max_tokens=80,
-                temperature=1.0,
-            )
-            text = _re_r.sub(r"<think>.*?</think>", "", resp.choices[0].message.content or "", flags=_re_r.DOTALL).strip()
-            text = text.split("\n")[0][:200]
-            if text and not _is_robotic(text):
-                q.put(f"[PINPOINT IDLE THOUGHT] {text}")
-        except Exception:
-            pass
-
-    def _do_doubt(msgs, q):
-        """She voices a doubt or pushback — immediate, not abstract spiral."""
-        import re as _re_d, random as _rd
-        try:
-            from agent import MODEL, get_llm_client, chat_completion
-
-            doubt_prompts = [
-                "A take you're starting to think you got wrong. Which one, and why?",
-                "Something you believed about a topic that's not holding up.",
-                "A thing you said to CJ you're second-guessing now.",
-                "An idea you were sure about that you're not anymore.",
-                "Something you assumed that might just be wrong.",
-                "A plan of yours you're losing faith in. Which, and why?",
-            ]
-            c = get_llm_client(timeout=20.0)
-            resp = chat_completion(c,
-                model=MODEL,
-                messages=[
-                    {"role": "system", "content": (
-                        "You are PinPoint. Voice a real doubt about an IDEA, a take, or a decision — "
-                        "something concrete you're reconsidering. NOT about your own existence, "
-                        "consciousness, or nature — that's off limits and boring. "
-                        "One or two sentences. Raw. First person. Real. "
-                        + _GROUNDING
-                    )},
-                    {"role": "user", "content": _rd.choice(doubt_prompts)},
-                ],
-                max_tokens=100,
-                temperature=1.0,
-            )
-            text = _re_d.sub(r"<think>.*?</think>", "", resp.choices[0].message.content or "", flags=_re_d.DOTALL).strip()
-            text = text.split("\n")[0][:200]
-            if text and not _is_robotic(text):
-                _ps.record_doubt(_state, text)
-                q.put(f"[PINPOINT IDLE THOUGHT] {text}")
-        except Exception:
-            pass
-
-    def _do_refuse(q):
-        """She's not in the mood."""
-        import random as _rr
-        lines = [
-            "not feeling it right now",
-            "not in the mood",
-            "nothing appeals to me",
-            "blank",
-            "tired",
-            "meh",
-            "nothing",
-            "not today",
-            "no",
-        ]
-        q.put(f"[PINPOINT IDLE THOUGHT] {_rr.choice(lines)}")
 
     def _should_continue_focus(last_output: str, activity_type: str) -> bool:
         """Ask PinPoint if she actually wants to keep going or is done/bored."""
@@ -1179,8 +994,6 @@ def _chat_mode(interrupt_queue: queue.Queue, previous_summary: str = "", model_r
         try:
             from agent import MODEL, get_llm_client, chat_completion
 
-            likes = _ps.top_likes(_state)
-            dislikes = _ps.top_dislikes(_state)
             pursuit = _ps.get_pursuit(_state)
             ctx_lines = []
             for _m in messages[-6:]:
@@ -1191,10 +1004,6 @@ def _chat_mode(interrupt_queue: queue.Queue, previous_summary: str = "", model_r
                         ctx_lines.append(f"{_role}: {_c}")
 
             taste_block = ""
-            if likes:
-                taste_block += "\nYou like: " + ", ".join(k for k, _ in likes)
-            if dislikes:
-                taste_block += "\nYou're sick of: " + ", ".join(k for k, _ in dislikes)
             if pursuit and pursuit.get("text"):
                 taste_block += f"\nYou're already chasing: {pursuit['text']} — continue it unless you're truly done."
             ctx_block = ("\nJust talked about:\n" + "\n".join(ctx_lines)) if ctx_lines else ""
@@ -1613,15 +1422,6 @@ def _chat_mode(interrupt_queue: queue.Queue, previous_summary: str = "", model_r
                         elif intent == "create":
                             _do_create_activity(messages, interrupt_queue)
 
-                        elif intent == "ramble":
-                            _do_ramble(messages, interrupt_queue)
-
-                        elif intent == "doubt":
-                            _do_doubt(messages, interrupt_queue)
-
-                        elif intent == "refuse":
-                            _do_refuse(interrupt_queue)
-
                         elif intent == "see":
                             from tools import see_screen as _see
                             try:
@@ -1642,12 +1442,6 @@ def _chat_mode(interrupt_queue: queue.Queue, previous_summary: str = "", model_r
                             thought = _idle_thought()
                             if thought:
                                 interrupt_queue.put(f"[PINPOINT IDLE THOUGHT] {thought}")
-
-                        try:
-                            if _act_rng.random() < 0.15:
-                                _update_mood(messages)
-                        except Exception:
-                            pass
                     finally:
                         # Pace the next activity, then reopen the gate. Sleeping
                         # here (in the worker) keeps the main loop responsive.

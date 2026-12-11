@@ -6,5 +6,8 @@ memory.json
 build/
 dist/
 *.spec
-pinpoint_state.json.pytest_cache/
+pinpoint_state.json
+.pytest_cache/
 pinpoint_permissions.json
+# modify_own_source backups (old ones are archived in archive/legacy_backups/)
+/*.bak_*
