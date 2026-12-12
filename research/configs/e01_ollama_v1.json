@@ -1,0 +1,20 @@
+{
+  "name": "e01_ollama",
+  "version": 1,
+  "purpose": "E01 pilot with a real local model on CJ's laptop. Budget <= 60 model-minutes.",
+  "backend": "ollama",
+  "ollama_url": "http://127.0.0.1:11434",
+  "seeds": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+  "n_events": 150,
+  "outage": [40, 55],
+  "exam_mode_at": 0.5,
+  "arms": ["A", "B", "C", "D", "E"],
+  "criteria": {
+    "max_call_ratio_vs_A": 0.5,
+    "noninferiority_margin_critical": 0.05
+  },
+  "bootstrap_resamples": 10000,
+  "bootstrap_seed": 12345,
+  "max_model_minutes": 50,
+  "max_gpu_temp_c": 83
+}
