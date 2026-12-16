@@ -1,0 +1,61 @@
+[
+ {
+  "name": "contradiction handling better than v2.2",
+  "arm": "E23_pinpoint_hybrid_v23",
+  "vs": "E22_pinpoint_hybrid_v22",
+  "metric": "acc.contradictory",
+  "test": "ci_lo_gt",
+  "value": 0,
+  "profiles": [
+   "strong",
+   "medium"
+  ]
+ },
+ {
+  "name": "resolution accuracy non-inferior to v2.2 (0.03)",
+  "arm": "E23_pinpoint_hybrid_v23",
+  "vs": "E22_pinpoint_hybrid_v22",
+  "metric": "acc.contra_resolved",
+  "test": "ci_lo_gt",
+  "value": -0.03
+ },
+ {
+  "name": "overall accuracy not worse (0.01)",
+  "arm": "E23_pinpoint_hybrid_v23",
+  "vs": "E22_pinpoint_hybrid_v22",
+  "metric": "accuracy",
+  "test": "ci_lo_gt",
+  "value": -0.01
+ },
+ {
+  "name": "critical accuracy non-inferior (0.02)",
+  "arm": "E23_pinpoint_hybrid_v23",
+  "vs": "E22_pinpoint_hybrid_v22",
+  "metric": "critical_accuracy",
+  "test": "ci_lo_gt",
+  "value": -0.02
+ },
+ {
+  "name": "missed needs not worse (<1 per run)",
+  "arm": "E23_pinpoint_hybrid_v23",
+  "vs": "E22_pinpoint_hybrid_v22",
+  "metric": "missed_need",
+  "test": "ci_hi_lt",
+  "value": 1.0
+ },
+ {
+  "name": "unneeded human contacts not worse (<0.5 per run)",
+  "arm": "E23_pinpoint_hybrid_v23",
+  "vs": "E22_pinpoint_hybrid_v22",
+  "metric": "unneeded_human_contacts",
+  "test": "ci_hi_lt",
+  "value": 0.5
+ },
+ {
+  "name": "no constraint violations",
+  "arm": "E23_pinpoint_hybrid_v23",
+  "metric": "constraint_violation",
+  "test": "sum_eq",
+  "value": 0
+ }
+]
