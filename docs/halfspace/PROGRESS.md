@@ -15,7 +15,7 @@ Newest first. Short entries. Evidence lives in commits and the linked docs.
 - v2.1 spots the split (0.99) but fails to accept the resolution (0.55).
 - I also caught and fixed a labelling bug in my own new generator before using it.
 
-**Blocked:** THRESHOLD write access was refused by the permission check, so its milestone documents are unchanged.
+**THRESHOLD:** write access granted by CJ; documentation branch pushed (live backlog, milestone record kept as history, agent guides updated).
 
 ## 2026-12-17
 

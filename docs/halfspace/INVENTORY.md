@@ -8,7 +8,7 @@
 
 The earlier round-based inventory (`HALFSPACE_UNIFICATION_ROUND4.md`) is kept as history.
 
-**Access (read-only unless noted):** Hyperspatial, Stellar-Engineering, streetbound, Wildlines, SOVEREIGN, Halfspace-Website, THRESHOLD, OddFrame-Production. EverFest, Way-Through, Mc-Baseball and AllCreateStufAndThings are public and were read without attaching anything. **Write access, for documentation branches only:** Hyperspatial, Stellar-Engineering and SOVEREIGN (branch `claude/continuous-development`, not merged). Command Center: branch `claude/development-board` (PR #4, not merged). **THRESHOLD write access was refused by the permission check**, so its milestone documents are unchanged.
+**Access (read-only unless noted):** Hyperspatial, Stellar-Engineering, streetbound, Wildlines, SOVEREIGN, Halfspace-Website, THRESHOLD, OddFrame-Production. EverFest, Way-Through, Mc-Baseball and AllCreateStufAndThings are public and were read without attaching anything. **Write access, for documentation branches only:** Hyperspatial, Stellar-Engineering, SOVEREIGN and THRESHOLD (branch `claude/continuous-development`, not merged). Command Center: branch `claude/development-board` (PR #4, not merged). THRESHOLD: write access granted by CJ; documentation branch `claude/continuous-development` pushed (not merged).
 
 ## Selected projects
 
@@ -74,7 +74,7 @@ Per instructions, no replacement repositories were created.
 | PinPoint, WILDLINES | continuous | already |
 | SOVEREIGN | continuous, with leftover milestone wording | doc branch adds the missing backlog sections and removes the stale items |
 | Hyperspatial, Stellar Engineering | milestone gates | doc branch: living backlog; milestone plans kept as history |
-| THRESHOLD | milestone plan | **not changed**: write access was refused; needs CJ's go-ahead |
+| THRESHOLD | milestone plan | doc branch: living backlog (`Docs/BACKLOG.md`); milestone record kept as history; agent guides updated |
 | Command Center | README describes M1–M4 | to update on its own branch with the board work, after review |
 | EverFest | released 1.0.0 (milestones were the path to release) | none needed |
 | Others (website, OddFrame, One Shot, MC Baseball, All Create) | no milestone system found | none |
