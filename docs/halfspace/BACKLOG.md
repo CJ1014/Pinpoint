@@ -17,8 +17,8 @@
 
 | Work | Initiative | Depends on |
 |---|---|---|
-| Make contradictions realistic in the scenario generator first: vary which source disagrees, and let the dissenting source sometimes be right (today it is always the same named probe and always wrong, so any source-learning method would just memorise it) | PinPoint evaluation integrity | — |
-| Then: learning from past mistakes via source reliability, scored only against later independent corroboration (never against test labels); then contradictory-event accuracy (0.84 after v2.2) without giving back critical accuracy | PinPoint contradictory information, learning from mistakes | generator change |
+| Contradiction handling under **realistic** contradictions: v2.2 scores 0.63 (v2.1: 0.99 on the split but 0.55 on the resolution). Next kernel target; freeze a realistic held-out set first | PinPoint contradictory information | — |
+| Learning from past mistakes: source reliability scored only against later independent readings (the generator now provides them), never against test labels | PinPoint learning | realistic held-out set |
 | Weak-model human-contact cost: fewer unnecessary escalations with weak models | PinPoint reasoning reliability | — |
 | Long-lived-state continuity experiment: constraints stated once, strategies with delayed value, planted wrong conclusions; pre-registered | PinPoint persistent learning | — |
 | Observer rating tool: flagged items to a sheet for CJ to rate | PinPoint integration | — |

@@ -2,6 +2,21 @@
 
 Newest first. Short entries. Evidence lives in commits and the linked docs.
 
+## 2026-12-17 (later)
+
+**Done:**
+- Board PR #4 extended: portfolio-wide projects, editing, filters, studio overview, cross-project dependencies, evidence with reported/tested/verified strength, history (67 tests). Still not merged or deployed.
+- Documentation branches for Hyperspatial, Stellar Engineering and SOVEREIGN move them to continuous development (not merged).
+- Organisational model (`ORGANIZATION.md`), read-only sync research (`BOARD_SYNC_RESEARCH.md`), inventory for the confirmed 14 repositories.
+- Simulator: realistic contradictions. The disagreeing source varies, either value can disagree, the dissent is sometimes right, and a third reading reveals the truth. Older profiles are unchanged.
+
+**Unfavourable results:**
+- Under realistic contradictions, v2.2 handles contradictions at **0.63**, not the 0.84 measured on the biased scenarios.
+- v2.1 spots the split (0.99) but fails to accept the resolution (0.55).
+- I also caught and fixed a labelling bug in my own new generator before using it.
+
+**Blocked:** THRESHOLD write access was refused by the permission check, so its milestone documents are unchanged.
+
 ## 2026-12-17
 
 **Done:**

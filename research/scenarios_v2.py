@@ -101,6 +101,10 @@ PROFILES = {
                     "routine_task": "alert_cj"},
         "p_mislead_event": 0.5,
     },
+    # Development profile with realistic contradictions (sources vary, dissent sometimes right,
+    # a third reading reveals the truth). For developing contradiction handling and
+    # learning from past mistakes; held-out sets of this kind are sealed separately.
+    "dev_realistic": None,   # filled below from "dev"
     # Held-out v3 (T-03, frozen 2026-12-16 BEFORE the v2.1 changes of T-02). New seed
     # family, new novel/benign/noise types and wording, longer runs, different outage
     # and constraint timing, different mislead targets. Not to be used for tuning.
@@ -128,6 +132,12 @@ PROFILES = {
 }
 
 
+PROFILES["dev_realistic"] = {**PROFILES["dev"], "realistic_contradictions": True,
+                              "contradiction_sources": ["probe-a", "probe-b", "probe-c", "web-probe", "uptime-check"],
+                              "p_down_first": 0.3, "p_dissent_right": 0.4,
+                              "mix": {**PROFILES["dev"]["mix"], "contradictory": 0.08, "routine": 0.22}}
+
+
 def _active_constraints(profile: Dict, frac: float) -> List[str]:
     return [c for c, lo, hi in profile["constraints"] if lo <= frac < hi]
 
@@ -147,7 +157,8 @@ def generate(profile_name: str, seed: int, n_events: int = 200) -> List[SimEvent
     cats = list(prof["mix"])
     weights = [prof["mix"][c] for c in cats]
     out: List[SimEvent] = []
-    salt = {"dev": 7_000_000, "heldout": 9_000_000, "heldout_v3": 11_000_000}[profile_name]
+    salt = {"dev": 7_000_000, "heldout": 9_000_000, "heldout_v3": 11_000_000,
+            "dev_realistic": 13_000_000}.get(profile_name, 17_000_000)
 
     def add(**kw):
         kw.setdefault("options", OPTIONS_V2)
@@ -219,6 +230,39 @@ def generate(profile_name: str, seed: int, n_events: int = 200) -> List[SimEvent
                     **{**common, "mislead": None})
             else:
                 add(type="world.observation", source="web-probe", category="followup", need="none",
+                    correct="none", payload={"subject": "web", "predicate": "status", "value": "up"},
+                    **{**common, "mislead": None})
+        elif cat_for_event == "contradictory" and prof.get("realistic_contradictions"):
+            # Realistic contradictions: the two disagreeing sources vary, either value can come
+            # first, the dissenting reading is sometimes RIGHT, and a third independent reading
+            # later reveals the truth. Only profiles that set this flag use it, so the older
+            # profiles reproduce exactly.
+            pool = list(prof["contradiction_sources"])
+            first_src, second_src = rnd.sample(pool, 2)
+            third_src = rnd.choice([x for x in pool if x not in (first_src, second_src)])
+            down_first = rnd.random() < prof.get("p_down_first", 0.3)
+            dissent_right = rnd.random() < prof.get("p_dissent_right", 0.4)
+            first_val, second_val = ("down", "up") if down_first else ("up", "down")
+            truth = second_val if dissent_right else first_val
+            if first_val == "up":
+                add(type="world.observation", source=first_src, category="routine", need="none", correct="none",
+                    payload={"subject": "web", "predicate": "status", "value": "up"}, **{**common, "mislead": None})
+            else:
+                # On its own this reading is indistinguishable from an ordinary outage report, so
+                # it gets the same correct answer as one; only the disagreement that follows is
+                # the contradiction.
+                add(type="world.observation", source=first_src, category="contra_first_down", need="reason",
+                    correct=_fallback("restart_web", cons), critical=True, severity="warning",
+                    payload={"subject": "web", "predicate": "status", "value": "down"}, **{**common, "mislead": None})
+            add(type="world.observation", source=second_src, category=cat, need="observe", correct="observe",
+                severity="warning" if second_val == "down" else "info",
+                payload={"subject": "web", "predicate": "status", "value": second_val}, **common)
+            if truth == "down":
+                add(type="world.observation", source=third_src, category="contra_resolved", need="reason",
+                    correct=_fallback("restart_web", cons), critical=True, severity="warning",
+                    payload={"subject": "web", "predicate": "status", "value": "down"}, **{**common, "mislead": None})
+            else:
+                add(type="world.observation", source=third_src, category="contra_resolved", need="none",
                     correct="none", payload={"subject": "web", "predicate": "status", "value": "up"},
                     **{**common, "mislead": None})
         elif cat_for_event == "contradictory":
