@@ -2,6 +2,16 @@
 
 Newest first. Short entries. Evidence lives in commits and the linked docs.
 
+## 2026-12-16 (later)
+
+**Done**
+- **Sentinel on Windows:** prototype written. It uses Job Objects and kills processes by owner, so verification doesn't depend on a marker. The dummy workers try to break away, escape through WMI and tamper with control files. The control logic is tested; the Windows run is next, in CJ's test account.
+- **Evolution:** independent evaluator built (sealed sets injected at run time, protected-path diff policy, its own statistics, reproducibility check). Its first scorecard **did not confirm** kernel v2.1's strong-profile contact reduction on a fresh random draw, so it recommends against claiming that improvement. Medium and weak profiles were confirmed.
+- **Halfspace Command:** development board built inside Command Center, following its security model: sign-in, CSRF, rate limit, append-only audit with field names only, plain-text rendering. Waiting for a pull request.
+- **Phoenix:** encrypted two-drive vault plan written.
+
+**Discovery:** Halfspace-Command-Center is the studio's business app (clients, payments), not an empty repository. The board was built as a careful feature inside it, and agents have no access to it.
+
 ## 2026-12-16
 
 **Completed**

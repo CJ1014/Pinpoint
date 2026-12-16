@@ -8,10 +8,10 @@
 
 | Work | Initiative | State |
 |---|---|---|
-| Sentinel Windows prototype: Job-Object containment, suspend / terminate / quarantine, independent verification, misbehaving dummy workers | Sentinel | code being written; runs on CJ's approved test account |
-| Private evaluation repository: evaluator runner, scorecard, setup steps for CJ | Evolution | contents being prepared here; CJ creates the repository and keeps sole write control |
-| Halfspace Command development board in Halfspace-Command-Center | Halfspace Command | approved; preparing the board |
-| Redundant encrypted offline vault plan (two USB drives) | Phoenix | approved for planning; no purchase |
+| Sentinel Windows prototype: Job-Object containment, suspend / terminate / quarantine, independent verification, misbehaving dummy workers | Sentinel | **code ready** (`SENTINEL_WINDOWS.md`); waiting for CJ to create the test account and run it |
+| Private evaluation repository: evaluator runner, scorecard, setup steps for CJ | Evolution | **evaluator ready** (`evaluation/`); first scorecard done; waiting for CJ to create the repository |
+| Halfspace Command development board in Halfspace-Command-Center | Halfspace Command | **built** on branch `claude/development-board` (62 tests pass); waiting for a pull request and CJ's merge |
+| Redundant encrypted offline vault plan (two USB drives) | Phoenix | **plan written** (`PHOENIX_VAULT_PLAN.md`); purchase and encryption choice wait on CJ |
 
 ## Up next (authorised, no approval needed)
 
