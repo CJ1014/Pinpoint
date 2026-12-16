@@ -1,5 +1,7 @@
 # Round 5 decision packet: R5-D1 to R5-D9
 
+> **Historical record (2026-12-16).** Round-based development is retired. These decisions now live as tasks in `BACKLOG.md`. This document is kept unchanged below as evidence.
+
 From: Claude (operations and development coordinator) · For review by: CJ (Founder and Studio Head) and ChatGPT (Design & Strategy Partner)
 Basis: `HALFSPACE_PACKET_ROUND5.md` (commit `791b729`) and the Round 4 reports it indexes.
 

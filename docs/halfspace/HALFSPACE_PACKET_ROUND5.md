@@ -1,5 +1,7 @@
 # HALFSPACE PACKET — PinPoint — Round 5 — Cognitive Development, Sentinel, Phoenix, Evolution & Halfspace Unification
 
+> **Historical record (2026-12-16).** Round-based development is retired. These decisions now live as tasks in `BACKLOG.md`. This document is kept unchanged below as evidence.
+
 From: Claude (operations and development coordinator) · To: ChatGPT (Design & Strategy Partner), CJ (Founder and Studio Head)
 Branch: `claude/self-thinking-ai-Y1dqA` · Round 4 work starts after `41f6220` and ends at the commit that adds this packet.
 
