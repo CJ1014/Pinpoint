@@ -131,6 +131,8 @@ python3 scripts/validate_windows.py --skip-tests --no-model   # 10 PASS / 0 FAIL
 
 ### Roadmap
 
+*Direction update (2026-12-16):* Halfspace is moving to continuous, task-based development. The table below shows ordering and dependencies, not fixed rounds. Approved decisions become tasks with per-task approval by risk class, and "rounds" become periodic review checkpoints (see `HALFSPACE_UNIFICATION_ROUND4.md` §4).
+
 | Round | Intelligence / Research | Safety (Sentinel / Phoenix) | Halfspace |
 |---|---|---|---|
 | **5** | Laptop: validation, E00, E01 (+ optional real-model v2), about 95 GPU-min. Kernel v2.1 escalation fix, evaluated on a **new** held-out set. E02b with long-lived state and two real models. | Windows Job-Object Sentinel agent in a test account (dummy workers). Phoenix tabletop exercise; a real-USB vault test. Credential register; **revoke the exposed API keys**. | CJ completes the per-project records; decide on read-only repo access. |
@@ -173,6 +175,8 @@ All prices are rough estimates; check current prices before buying anything. CJ 
 | Scope creep across many projects | medium | inventory first; no migrations without a per-project plan |
 
 ### Decisions requested
+
+**The full decision packet** (the exact wording, options, recommendations, risks and implementation scope for each decision, plus an approval form) is in `ROUND5_DECISIONS.md`. **No Round 5 implementation starts until these are reviewed and approved.**
 
 | ID | Decision | Recommendation |
 |---|---|---|
