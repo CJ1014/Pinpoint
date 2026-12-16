@@ -46,6 +46,15 @@
 
 H1–H6 pass for v2.1 on every profile, including H6 on the weak profile (2.9% unneeded contacts).
 
+## Independent re-check (evaluator, sealed copy of the same distribution)
+
+The independent evaluator (`evaluation/`) re-ran held-out v3 as a sealed set. The profile is injected at run time, which gives different event IDs and so a **fresh random draw from the same distribution**, with the same 30 seeds. It used its own bootstrap. Result (`evaluation/examples/retired_heldout_v3/SCORECARD_v21.md`):
+- **The fewer-unneeded-contacts result held for the medium and weak profiles, but not for strong** (CI −1.33…+0.07).
+- Critical non-inferiority, missed needs and violations all held.
+- The re-run was reproducible.
+
+Recommendation: **DO NOT ACCEPT** as an improvement claim for the strong profile. The strong-profile gain in unneeded contacts is small and depends on the random draw. v2.1 stays opt-in and shadow-only either way.
+
 ## Still open (honest)
 
 - **Routine accuracy is still below v1** (0.88 vs 0.98). v2.1 fixes the loop but still reasons about some routine events that v1 skipped. Backlog T-22.
