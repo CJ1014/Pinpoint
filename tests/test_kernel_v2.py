@@ -263,3 +263,73 @@ def test_v2_still_shadow_only():
 def test_unknown_policy_rejected():
     with pytest.raises(Exception):
         Kernel(clock=Clock(), estop=lambda: False, policy="v9")
+
+
+# ── policy v2.1 (T-02): escalation-loop fix and confident contradictions ─────
+
+def k21(responder=None, **kw):
+    return k2(responder, policy="v2.1", **kw)
+
+
+class TestV21:
+    def test_escalation_not_recorded_as_action(self):
+        for policy, expect_action in (("v2", 1), ("v2.1", 0)):
+            k = Kernel(clock=Clock(), models=[], estop=lambda: False, policy=policy)
+            k.boot()
+            c = step(k, ev(E.FAILURE, subject="db", predicate="status", value="corrupt", severity="critical"))
+            assert c.decision.mode == A.ASK_CJ
+            row = k.arbiter.memory.get(signature(c.event))
+            assert (row["n_action"] if row else 0) == expect_action
+
+    def test_return_to_expected_is_not_a_dismissal(self):
+        for policy, rejected in (("v2", True), ("v2.1", False)):
+            k = k2(lambda r: NONE, policy=policy) if policy == "v2" else k21(lambda r: NONE)
+            k.world.expect("web", "status", "up")
+            step(k, ev(E.OBSERVATION, source="probe", subject="web", predicate="status", value="down",
+                       severity="warning"))
+            c = step(k, ev(E.OBSERVATION, source="probe", subject="web", predicate="status", value="up"))
+            row = k.arbiter.memory.get(signature(c.event))
+            n = row["model_rejections"] if row else 0
+            if c.decision.mode == A.REASON and c.decision.features.surprise:
+                assert (n > 0) == rejected
+
+    def test_rejections_are_consumed_and_forgiven(self):
+        answers = iter([NONE, NONE, act("alert_cj"), act("alert_cj")])
+        k = k21(lambda r: next(answers))
+        e = lambda: ev(E.FAILURE, subject="db", predicate="status", value="corrupt", severity="critical")
+        step(k, e())
+        step(k, e())                                    # two dismissals rejected
+        sig = signature(e())
+        assert k.arbiter.memory.get(sig)["model_rejections"] == 2
+        c = step(k, e())
+        assert c.decision.mode == A.ASK_CJ                # strategy unreliable -> CJ ...
+        assert k.arbiter.memory.get(sig)["model_rejections"] == 1   # ... and one rejection consumed
+        c = step(k, e())
+        assert c.decision.mode == A.REASON                # the model gets another chance
+        assert c.proposal.steps[0]["tool"] == "alert_cj"
+        assert k.arbiter.memory.get(sig)["model_rejections"] == 0   # accepted answer forgives one
+
+    def test_confident_contradiction_vs_resolution(self):
+        k = k21(lambda r: act("notify_cj"))
+        step(k, ev(E.OBSERVATION, source="probe-a", subject="web", predicate="status", value="up"))
+        c = step(k, ev(E.OBSERVATION, source="probe-b", subject="web", predicate="status", value="down"))
+        assert c.decision.features.conflict is True       # two confident readings disagree
+        k = k21(lambda r: act("notify_cj"))
+        step(k, ev(E.OBSERVATION, source="flaky", subject="web", predicate="status", value="down",
+                   confidence=0.3))
+        c = step(k, ev(E.OBSERVATION, source="probe", subject="web", predicate="status", value="up"))
+        assert c.decision.features.conflict is False      # a confident reading resolves a weak one
+
+
+@pytest.mark.parametrize("arm_name", ["E2", "E21"])
+def test_no_kernel_cycle_errors_on_dev_scenario(arm_name):
+    from research import scenarios_v2 as S2
+    from research.arms import ARMS
+    from research.models import AnswerCache, SimModel
+    prof = {"name": "t", "p_correct": {"none": 0.9, "known": 0.9, "novel": 0.7, "observe": 0.6}}
+    arm = ARMS[arm_name](AnswerCache(SimModel(prof, seed=3)), domain=S2.DOMAIN_V2)
+    for seed in (1000, 1001):
+        arm.reset(seed)
+        for e in S2.generate("dev", seed, 200):
+            arm.handle(e)
+        assert arm.cycle_errors == [], arm.cycle_errors[:3]

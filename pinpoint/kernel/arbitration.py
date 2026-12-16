@@ -45,7 +45,7 @@ NO_ACTION = "NO_ACTION"
 STRUCTURED = "STRUCTURED"      # v2: the answer follows from CJ's constraints/routines, no model
 ASK_CJ = "ASK_CJ"              # v2: human clarification
 MODES = (REASON, ROUTINE, OBSERVE_MORE, NO_ACTION, STRUCTURED, ASK_CJ)
-POLICIES = ("v1", "v2")
+POLICIES = ("v1", "v2", "v2.1")   # v2.1: v2 + escalation-loop fix (T-02)
 
 
 @dataclass
@@ -144,7 +144,7 @@ class Arbiter:
         self._observe_times: Dict[str, list] = {}
         self._last_obs: Dict[str, tuple] = {}         # v2: key -> (value, source, ts) of the latest reading
         self.memory = None
-        if policy == "v2":
+        if policy in ("v2", "v2.1"):
             from pinpoint.kernel.policy_v2 import AssessmentMemory
             self.memory = AssessmentMemory(store, lambda: self._now)
         self._now = 0.0
@@ -160,7 +160,7 @@ class Arbiter:
         self._observe_count: Dict[str, int] = {}
 
     def decide(self, ev: E.KernelEvent) -> Decision:
-        if self.policy == "v2":
+        if self.policy in ("v2", "v2.1"):
             return self._decide_v2(ev)
         f = Features()
         f.estop = bool(self.estop())
@@ -230,10 +230,19 @@ class Arbiter:
             # The world model does not re-version a fact that is confirmed with the same
             # value, so "recent evidence from another source" is tracked here, per reading.
             last = self._last_obs.get(key)
-            if last and last[0] != p.get("value") and last[1] != ev.source \
+            conf_now = float(p.get("confidence", 1.0))
+            if self.policy == "v2.1":
+                # v2.1 (T-02): a contradiction needs two *confident* readings that disagree.
+                # A confident reading after a low-confidence one resolves it; it does not
+                # contradict it. Model claims competing with evidence still count.
+                f.conflict = bool(self.attention.world.conflicts(p["subject"], p["predicate"])) or bool(
+                    last and last[0] != p.get("value") and last[1] != ev.source
+                    and ev.ts - last[2] < self.attention.contradiction_window
+                    and last[3] >= 0.5 and conf_now >= 0.5)
+            elif last and last[0] != p.get("value") and last[1] != ev.source \
                     and ev.ts - last[2] < self.attention.contradiction_window:
                 f.conflict = True
-            self._last_obs[key] = (p.get("value"), ev.source, ev.ts)
+            self._last_obs[key] = (p.get("value"), ev.source, ev.ts, conf_now)
         unclear = f.conflict or f.ambiguous or f.source_confidence < 0.5
         times = [t for t in self._observe_times.get(key, []) if ev.ts - t < self.observe_window_s]
         if p.get("subject") and p.get("predicate") and not unclear:
@@ -291,6 +300,10 @@ class Arbiter:
         if row and row["model_rejections"] >= self.max_model_rejections and not f.from_cj:
             # the model's answers for this kind of event were rejected repeatedly:
             # the current reasoning strategy is inadequate here, so ask the human
+            if self.policy == "v2.1":
+                # v2.1: escalating consumes one rejection, so the model gets another chance
+                # next time instead of the signature going to CJ for ever (T-02)
+                self.memory.model_rejection_consumed(signature(ev), ev.type)
             return Decision(ASK_CJ, f"{why}; reasoning strategy unreliable for this event "
                                     f"({row['model_rejections']} rejected model proposals)", f)
         if f.model_available:

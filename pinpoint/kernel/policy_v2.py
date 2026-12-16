@@ -115,6 +115,13 @@ class AssessmentMemory:
         self._save(r)
         return r["model_rejections"]
 
+    def model_rejection_consumed(self, sig, etype) -> int:
+        """v2.1: one rejection is used up by an escalation or forgiven by an accepted answer."""
+        r = self._row(sig, etype)
+        r["model_rejections"] = max(0, r["model_rejections"] - 1)
+        self._save(r)
+        return r["model_rejections"]
+
     def significance(self, sig: str, etype: str) -> Tuple[bool, str]:
         """(significant, why) from history alone."""
         r = self.get(sig)

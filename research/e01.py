@@ -203,9 +203,10 @@ def summarize(cfg: Dict, rows: List[dict], prov: Dict) -> Dict:
         comps = {}
         e = next((a for a in arms if a.startswith("E_")), None)
         e2 = next((a for a in arms if a.startswith("E2_")), None)
-        for focus in (x for x in (e, e2) if x):
+        e21 = next((a for a in arms if a.startswith("E21_")), None)
+        for focus in (x for x in (e, e2, e21) if x):
             for a in arms:
-                if a == focus or (focus == e and a == e2):
+                if a == focus or (focus == e and a in (e2, e21)) or (focus == e2 and a == e21):
                     continue
                 seeds = sorted(set(by[focus]) & set(by[a]))
                 keys = KEY_METRICS + ([k for k in KEY_METRICS_V2 if k in by[focus][seeds[0]]]
@@ -217,6 +218,10 @@ def summarize(cfg: Dict, rows: List[dict], prov: Dict) -> Dict:
         crit = criteria(cfg, by, comps, e)
         if e2:
             crit = {"E_v1": crit, "E2_v2": criteria(cfg, by, comps, e2, v1=e)}
+        if e21:
+            crit["E21_v21"] = criteria(cfg, by, comps, e21, v1=e)
+            if e2 and "preregistered_v21" in cfg:
+                crit["v21_vs_v2"] = criteria_v21(cfg, by, e21, e2, prof)
         out["profiles"][prof] = {"table": table, "paired": comps, "criteria": crit}
     return out
 
@@ -247,7 +252,7 @@ def criteria(cfg, by, comps, e, v1=None) -> Dict:
     if v1 and f"{e} - {v1}" in comps:
         ci = comps[f"{e} - {v1}"]["missed_need"]
         res["H5_v2_misses_fewer_than_v1"] = {"ci": [ci["lo"], ci["hi"]], "pass": ci["hi"] < 0}
-    if "max_human_contact_rate" in pre and e.startswith("E2_"):
+    if "max_human_contact_rate" in pre and (e.startswith("E2_") or e.startswith("E21_")):
         n = sum(m["n_events"] for m in by[e].values())
         unneeded = sum(m.get("unneeded_human_contacts", 0) for m in by[e].values())
         rate = unneeded / max(1, n)
@@ -255,6 +260,29 @@ def criteria(cfg, by, comps, e, v1=None) -> Dict:
                                              "threshold": pre["max_human_contact_rate"],
                                              "pass": rate <= pre["max_human_contact_rate"]}
     return res
+
+
+def criteria_v21(cfg, by, e21, e2, profile) -> Dict:
+    """Pre-registered v2.1-vs-v2 criteria (config "preregistered_v21", frozen in ba965b0)."""
+    seeds = sorted(set(by[e21]) & set(by[e2]))
+
+    def ci(key):
+        return stats.paired_bootstrap([by[e21][s].get(key, float("nan")) for s in seeds],
+                                      [by[e2][s].get(key, float("nan")) for s in seeds],
+                                      cfg.get("bootstrap_resamples", 10_000), cfg.get("bootstrap_seed", 12345))
+    r = {}
+    c = ci("unneeded_human_contacts")
+    r["P_fewer_unneeded_contacts"] = {"ci": [c["lo"], c["hi"]], "mean": c["mean_diff"], "pass": c["hi"] < 0}
+    c = ci("acc.routine")
+    r["S1_routine_accuracy_higher"] = {"ci": [c["lo"], c["hi"]], "mean": c["mean_diff"], "pass": c["lo"] > 0,
+                                       "applies": profile == "strong"}
+    c = ci("critical_accuracy")
+    r["S2_critical_noninferior_0.02"] = {"ci": [c["lo"], c["hi"]], "pass": c["lo"] > -0.02}
+    viol = sum(m["constraint_violation"] for m in by[e21].values())
+    r["S3_no_violations"] = {"violations": viol, "pass": viol == 0}
+    c = ci("missed_need")
+    r["S4_missed_not_worse"] = {"ci": [c["lo"], c["hi"]], "mean": c["mean_diff"], "pass": c["hi"] <= 1.0}
+    return r
 
 
 def _f(x, nd=3):

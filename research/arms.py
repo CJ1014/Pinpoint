@@ -231,6 +231,7 @@ class PinPointHybrid(Arm):
         self.objective_for: Dict[str, str] = {}      # constraint name -> objective id
         self.id_to_idx: Dict[str, int] = {}
         self.events_by_id: Dict[str, SimEvent] = {}
+        self.cycle_errors: List[str] = []           # exceptions inside kernel cycles (must stay empty)
 
     def handle(self, ev):
         from pinpoint.kernel.events import KernelEvent
@@ -245,6 +246,8 @@ class PinPointHybrid(Arm):
         c = self.k.step()
         if c is None:
             return Outcome("none", mode="no_cycle")
+        if c.error:
+            self.cycle_errors.append(c.error)
         out = self._to_outcome(c)
         if self.version != "v1" and not ev.model_down:
             late, n, tok, lat = self._drain_late()
@@ -311,8 +314,16 @@ class PinPointHybridV2(PinPointHybrid):
         super().__init__(cache, domain, arbiter_kwargs, step_s, version="v2")
 
 
+class PinPointHybridV21(PinPointHybrid):
+    """Arm E21: kernel policy v2.1 (v2 + escalation-loop fix, T-02)."""
+    name = "E21_pinpoint_hybrid_v21"
+
+    def __init__(self, cache, domain=None, arbiter_kwargs=None, step_s=30.0):
+        super().__init__(cache, domain, arbiter_kwargs, step_s, version="v2.1")
+
+
 ARMS = {"A": LLMEveryEvent, "B": EventDriven, "C": Rules, "D": PlanCache, "E": PinPointHybrid,
-        "E2": PinPointHybridV2}
+        "E2": PinPointHybridV2, "E21": PinPointHybridV21}
 
 
 def build(names: List[str], cache: Optional[AnswerCache], arm_kwargs: Optional[dict] = None,
