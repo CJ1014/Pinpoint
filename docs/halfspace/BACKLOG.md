@@ -10,14 +10,15 @@
 |---|---|---|
 | Sentinel Windows prototype: Job-Object containment, suspend / terminate / quarantine, independent verification, misbehaving dummy workers | Sentinel | **code ready** (`SENTINEL_WINDOWS.md`); waiting for CJ to create the test account and run it |
 | Private evaluation repository: evaluator runner, scorecard, setup steps for CJ | Evolution | **evaluator ready** (`evaluation/`); first scorecard done; waiting for CJ to create the repository |
-| Halfspace Command development board in Halfspace-Command-Center | Halfspace Command | **built** on branch `claude/development-board` (62 tests pass); waiting for a pull request and CJ's merge |
+| Halfspace Command development board in Halfspace-Command-Center | Halfspace Command | **PR #4 open** for review; not merged or deployed |
 | Redundant encrypted offline vault plan (two USB drives) | Phoenix | **plan written** (`PHOENIX_VAULT_PLAN.md`); purchase and encryption choice wait on CJ |
 
 ## Up next (authorised, no approval needed)
 
 | Work | Initiative | Depends on |
 |---|---|---|
-| Contradictory-event accuracy after v2.2 (0.84): recover it without giving back critical accuracy | PinPoint reasoning reliability | — |
+| Make contradictions realistic in the scenario generator first: vary which source disagrees, and let the dissenting source sometimes be right (today it is always the same named probe and always wrong, so any source-learning method would just memorise it) | PinPoint evaluation integrity | — |
+| Then: learning from past mistakes via source reliability, scored only against later independent corroboration (never against test labels); then contradictory-event accuracy (0.84 after v2.2) without giving back critical accuracy | PinPoint contradictory information, learning from mistakes | generator change |
 | Weak-model human-contact cost: fewer unnecessary escalations with weak models | PinPoint reasoning reliability | — |
 | Long-lived-state continuity experiment: constraints stated once, strategies with delayed value, planted wrong conclusions; pre-registered | PinPoint persistent learning | — |
 | Observer rating tool: flagged items to a sheet for CJ to rate | PinPoint integration | — |
@@ -30,7 +31,7 @@
 | Work | Why it waits | Approved? |
 |---|---|---|
 | **Revoke the two Anthropic API keys pasted earlier** | only CJ can; urgent | — |
-| Laptop runs: validation, model benchmark, real-model kernel evaluation (~95 GPU-min) | needs CJ at the laptop | yes, budget approved |
+| One supervised laptop session (`LAPTOP_SESSION.md`): key revocation, tests, evaluation repo, Sentinel test account, validation, model benchmark, real-model kernel evaluation (~95 GPU-min) | needs CJ at the laptop | yes |
 | Create the Windows test account; then run the Sentinel prototype in it | system change on CJ's laptop | **yes** |
 | Create the private evaluation repository | must be owned and written only by CJ | **yes** |
 | Choose which Halfspace repositories to open read-only | account access is per repository | **yes in principle**; list needed |

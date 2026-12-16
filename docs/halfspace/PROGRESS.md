@@ -2,6 +2,17 @@
 
 Newest first. Short entries. Evidence lives in commits and the linked docs.
 
+## 2026-12-17
+
+**Done:**
+- Opened the board pull request in Command Center (#4); not merged or deployed.
+- Read-only access to the selected repositories, and a living inventory (`INVENTORY.md`). Hypermotion is part of Hyperspatial. ELSEWHERE has no repository. 11 unlisted repositories exist; which of them are Halfspace projects is for CJ to say. EverFest is public without a licence. No committed secrets were found.
+- One-session laptop guide (`LAPTOP_SESSION.md`), with a real-model config that also covers kernel v2.1 and v2.2.
+
+**Discovery (unfavourable, about the tests themselves):** the simulator's contradictions always come from the same named probe, which is always the wrong one. Any "learn which source to trust" method would score well here without being useful in reality. The generator gets fixed first; no source-learning work until then.
+
+**Next:** realistic contradictions in the generator, then learning from past mistakes (source reliability against independent corroboration), the long-term continuity experiment, the observer rating tool and the Phoenix walkthrough.
+
 ## 2026-12-16 (evening)
 
 **Done:** kernel v2.2 closes the routine-accuracy gap. On sealed held-out v4, the independent evaluator recommends ACCEPT: routine accuracy 0.90 → 0.99 (strong), overall accuracy 0.901 → 0.924, model calls 79 → 73, misled 1.5 → 0.4. Critical accuracy and violations unchanged. Cost: contradictory events 0.96 → 0.84 (`KERNEL_V22.md`).
