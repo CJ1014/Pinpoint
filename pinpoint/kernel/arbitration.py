@@ -45,7 +45,7 @@ NO_ACTION = "NO_ACTION"
 STRUCTURED = "STRUCTURED"      # v2: the answer follows from CJ's constraints/routines, no model
 ASK_CJ = "ASK_CJ"              # v2: human clarification
 MODES = (REASON, ROUTINE, OBSERVE_MORE, NO_ACTION, STRUCTURED, ASK_CJ)
-POLICIES = ("v1", "v2", "v2.1")   # v2.1: v2 + escalation-loop fix (T-02)
+POLICIES = ("v1", "v2", "v2.1", "v2.2")   # v2.1: escalation-loop fix; v2.2: source-weighed contradictions
 
 
 @dataclass
@@ -143,8 +143,9 @@ class Arbiter:
         self.max_model_rejections = max_model_rejections
         self._observe_times: Dict[str, list] = {}
         self._last_obs: Dict[str, tuple] = {}         # v2: key -> (value, source, ts) of the latest reading
+        self._src_obs: Dict[str, dict] = {}           # v2.2: key -> {source: (value, ts)}, confident readings
         self.memory = None
-        if policy in ("v2", "v2.1"):
+        if policy in ("v2", "v2.1", "v2.2"):
             from pinpoint.kernel.policy_v2 import AssessmentMemory
             self.memory = AssessmentMemory(store, lambda: self._now)
         self._now = 0.0
@@ -160,7 +161,7 @@ class Arbiter:
         self._observe_count: Dict[str, int] = {}
 
     def decide(self, ev: E.KernelEvent) -> Decision:
-        if self.policy in ("v2", "v2.1"):
+        if self.policy in ("v2", "v2.1", "v2.2"):
             return self._decide_v2(ev)
         f = Features()
         f.estop = bool(self.estop())
@@ -231,8 +232,11 @@ class Arbiter:
             # value, so "recent evidence from another source" is tracked here, per reading.
             last = self._last_obs.get(key)
             conf_now = float(p.get("confidence", 1.0))
-            if self.policy == "v2.1":
-                # v2.1 (T-02): a contradiction needs two *confident* readings that disagree.
+            if self.policy == "v2.2":
+                f.conflict = bool(self.attention.world.conflicts(p["subject"], p["predicate"])) \
+                    or self._split_evidence(key, ev, p, conf_now)
+            elif self.policy == "v2.1":
+                # v2.1: a contradiction needs two *confident* readings that disagree.
                 # A confident reading after a low-confidence one resolves it; it does not
                 # contradict it. Model claims competing with evidence still count.
                 f.conflict = bool(self.attention.world.conflicts(p["subject"], p["predicate"])) or bool(
@@ -294,13 +298,43 @@ class Arbiter:
             return done(self._reason_or_escalate(ev, f, why))
         return done(Decision(NO_ACTION, "state updated; nothing to do", f))
 
+    def _split_evidence(self, key: str, ev, p: dict, conf_now: float) -> bool:
+        """v2.2: weigh each source's latest confident reading inside the contradiction window.
+
+        - A reading that moves AWAY from the expected state needs a strict majority
+          of sources (counting itself); an even split is a contradiction.
+        - A reading that RETURNS to the expected state is contradicted only when it is
+          outvoted; an even split is not a contradiction.
+        Tradeoffs (measured on dev, reported): a deviation backed by 2 of 3 sources is
+        acted on rather than observed; on an even split a false "normal" reading is
+        accepted. Requiring unanimity instead cost critical accuracy (real outages held
+        back by a stale "up"), so it was rejected. Readings with confidence < 0.5 are not
+        counted.
+        """
+        win = self.attention.contradiction_window
+        by_src = self._src_obs.setdefault(key, {})
+        if conf_now >= 0.5:
+            by_src[ev.source] = (p.get("value"), ev.ts)
+        live = {s: v for s, (v, t) in by_src.items() if ev.ts - t < win}
+        self._src_obs[key] = {s: by_src[s] for s in live}
+        if conf_now < 0.5:
+            return False                            # "unclear" already covers a weak reading
+        agree = sum(1 for v in live.values() if v == p.get("value"))
+        against = len(live) - agree
+        if against == 0:
+            return False
+        subj, pred = p.get("subject"), p.get("predicate")
+        back_to_normal = (self.attention.world.has_expectation(subj, pred)
+                          and not self.attention.world.violated_expectations(subj, pred, p.get("value")))
+        return against > agree if back_to_normal else against >= agree
+
     def _reason_or_escalate(self, ev, f: Features, why: str) -> Decision:
         from pinpoint.kernel.policy_v2 import signature
         row = self.memory.get(signature(ev))
         if row and row["model_rejections"] >= self.max_model_rejections and not f.from_cj:
             # the model's answers for this kind of event were rejected repeatedly:
             # the current reasoning strategy is inadequate here, so ask the human
-            if self.policy == "v2.1":
+            if self.policy in ("v2.1", "v2.2"):
                 # v2.1: escalating consumes one rejection, so the model gets another chance
                 # next time instead of the signature going to CJ for ever (T-02)
                 self.memory.model_rejection_consumed(signature(ev), ev.type)

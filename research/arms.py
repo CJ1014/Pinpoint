@@ -322,8 +322,16 @@ class PinPointHybridV21(PinPointHybrid):
         super().__init__(cache, domain, arbiter_kwargs, step_s, version="v2.1")
 
 
+class PinPointHybridV22(PinPointHybrid):
+    """Arm E22: kernel policy v2.2 (v2.1 + source-weighed contradictions)."""
+    name = "E22_pinpoint_hybrid_v22"
+
+    def __init__(self, cache, domain=None, arbiter_kwargs=None, step_s=30.0):
+        super().__init__(cache, domain, arbiter_kwargs, step_s, version="v2.2")
+
+
 ARMS = {"A": LLMEveryEvent, "B": EventDriven, "C": Rules, "D": PlanCache, "E": PinPointHybrid,
-        "E2": PinPointHybridV2, "E21": PinPointHybridV21}
+        "E2": PinPointHybridV2, "E21": PinPointHybridV21, "E22": PinPointHybridV22}
 
 
 def build(names: List[str], cache: Optional[AnswerCache], arm_kwargs: Optional[dict] = None,

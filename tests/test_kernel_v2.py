@@ -333,3 +333,53 @@ def test_no_kernel_cycle_errors_on_dev_scenario(arm_name):
         for e in S2.generate("dev", seed, 200):
             arm.handle(e)
         assert arm.cycle_errors == [], arm.cycle_errors[:3]
+
+
+# ── policy v2.2: source-weighed contradictions ───────────────────────────────
+
+def _obs(k, src, val, conf=1.0):
+    return step(k, ev(E.OBSERVATION, source=src, subject="web", predicate="status", value=val, confidence=conf))
+
+
+class TestV22:
+    def k(self):
+        k = k2(lambda r: act("notify_cj"), policy="v2.2")
+        k.world.expect("web", "status", "up")
+        return k
+
+    def test_even_split_deviation_is_a_contradiction(self):
+        k = self.k()
+        _obs(k, "a", "up")
+        assert _obs(k, "b", "down").decision.features.conflict is True
+
+    def test_third_source_settles_a_split_back_to_normal(self):
+        k = self.k()
+        _obs(k, "a", "up")
+        _obs(k, "b", "down")
+        assert _obs(k, "c", "up").decision.features.conflict is False      # 2 up vs 1 down
+
+    def test_even_split_return_to_normal_is_not_a_contradiction(self):
+        k = self.k()
+        _obs(k, "a", "down")
+        assert _obs(k, "b", "up").decision.features.conflict is False
+
+    def test_outvoted_return_to_normal_is_a_contradiction(self):
+        k = self.k()
+        _obs(k, "a", "down")
+        _obs(k, "b", "down")
+        assert _obs(k, "c", "up").decision.features.conflict is True        # 1 up vs 2 down
+
+    def test_majority_deviation_is_acted_on(self):
+        k = self.k()
+        _obs(k, "a", "up")
+        _obs(k, "b", "down")
+        assert _obs(k, "c", "down").decision.features.conflict is False     # 2 down vs 1 up
+
+    def test_low_confidence_readings_do_not_vote(self):
+        k = self.k()
+        _obs(k, "flaky", "down", conf=0.3)
+        assert _obs(k, "a", "up").decision.features.conflict is False
+
+
+def test_no_kernel_cycle_errors_v22():
+    test_no_kernel_cycle_errors_on_dev_scenario("E22")
