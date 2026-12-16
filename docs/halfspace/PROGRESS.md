@@ -2,6 +2,20 @@
 
 Newest first. Short entries. Evidence lives in commits and the linked docs.
 
+## 2026-12-17 (evening)
+
+**Done:**
+- Sealed a realistic-contradiction held-out set (`10bde48`).
+- Trialled kernel v2.3 on development data only: contradictions 0.63 → 0.80, but routine and overall accuracy fell. **Not accepted; the sealed set was not spent.**
+- Found the real limit: counting readings can't tell a recovery from a contradiction (`CONTRADICTIONS_V23.md`).
+- Read-only activity digest prototype (`activity_digest/`); fixed a parsing bug found in its first run.
+- Studio overview (`STUDIO_OVERVIEW.md`).
+- Cognitive research plan (`COGNITIVE_RESEARCH.md`).
+
+**Discovery:** a `tools/` folder would have shadowed PinPoint's `tools.py`, which the shadow guard's import block relies on. Caught before any code was written.
+
+**Next:** ideal-observer labels, then the Studio Operations World experiment.
+
 ## 2026-12-17 (later)
 
 **Done:**

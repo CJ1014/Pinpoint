@@ -26,6 +26,9 @@
 | Interventional failure attribution (knowledge gap vs strategy failure): design + simulated test | PinPoint cognitive architecture | — |
 | Project inventory: confirm which unlisted repositories are Halfspace projects; locate ELSEWHERE, Alexandria, Soma, Oneiric, Synapse, Lifeline | Unification | CJ 
 
+| Persistent cognitive architecture research (`COGNITIVE_RESEARCH.md`): ideal-observer labels → Studio Operations World + baselines (pre-registered) → episodes/outcomes → hypotheses and diagnosis with known unknowns → plans with assumptions and repair → evaluator-gated lessons | PinPoint intelligence | — |
+| Studio-wide overview kept current (`STUDIO_OVERVIEW.md`): active / maintenance / research / dormant / concept | Unification | — |
+
 ## Waiting on CJ
 
 | Work | Why it waits | Approved? |
