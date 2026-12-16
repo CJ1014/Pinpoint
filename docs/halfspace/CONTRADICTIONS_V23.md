@@ -26,6 +26,12 @@ Every rule that only counts readings trades one category against another. The re
 
 From the evidence the kernel can see, the two are indistinguishable, so no rule can get both right. Further rule tuning would be fitting the labelling convention, not improving judgement.
 
+## Root cause, one level deeper
+
+The scenario generator draws each event independently by category. There is **no hidden world state that persists from one event to the next**: an outage and a later "up" reading are unrelated draws. So "the best decision given what could be known" isn't even defined for most events, and every scenario family since the first one has inherited this.
+
+**Fix:** a **stateful world simulator**, in which components have a true state that changes over time for causal reasons, and sources observe it with their own noise and reliability. Labels then come from that state. This is the same simulator the Studio Operations World needs (`COGNITIVE_RESEARCH.md` §5), so the two are one piece of work.
+
 ## Next (evaluation first, then reasoning)
 
 1. **Ideal-observer labels.** The simulator knows the true server state. Label each event with the decision that is best given only the information available at that moment: the readings so far, their timing and their sources. Where the evidence really is split, the right answer is "observe"; where it isn't, act on it.

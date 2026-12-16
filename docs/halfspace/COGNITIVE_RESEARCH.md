@@ -114,7 +114,7 @@ How each requested capability maps onto this:
 
 ## 6. Order of work
 
-1. Ideal-observer labelling (also unblocks contradiction handling).
+1. A **stateful world simulator**: true component state that evolves for causal reasons; sources with their own noise and reliability. Labels come from it (ideal observer). The current generator draws events independently, so it can't provide this (`CONTRADICTIONS_V23.md`).
 2. Studio Operations World generator + baselines A–D, then pre-register.
 3. Episodes and outcome tracking (needed by everything that learns).
 4. Hypotheses + diagnose loop, with known unknowns.
