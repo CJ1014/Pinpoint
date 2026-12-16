@@ -2,7 +2,12 @@
 
 **Goal.** Keep the development board current from what actually happens in the project repositories (commits, pull requests, CI results), without giving any automation or AI access to Command Center's business data, Stripe, authentication or admin controls.
 
-**Status:** research and design only. Nothing is built or deployed.
+**Status:** option C exists as a **local prototype** (`activity_digest/`, tests in `tests/test_activity_digest.py`). It reads synthetic fixtures, or existing local clones with `git log` on the checked-out branch, and writes `proposals.json` + `digest.md` for a person to review. It has no network code, no credentials, no access to Command Center and no scheduling. Nothing is deployed.
+
+```
+python -m activity_digest --fixtures activity_digest/fixtures/synthetic.json --out digest_out
+python -m activity_digest --local-repo hyperspatial=../hyperspatial --since "14 days ago" --out digest_out
+```
 
 ## Constraints (from CJ's directive and Command Center's security model)
 
