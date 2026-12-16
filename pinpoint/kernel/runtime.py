@@ -84,7 +84,7 @@ class Kernel:
         self.arbiter = A.Arbiter(self.store, self.world, self.objectives, self.routines,
                                  self.reasoning, self.resources, estop=estop,
                                  policy=policy,
-                                 constraints=self.constraints if policy in ("v2", "v2.1", "v2.2") else None,
+                                 constraints=self.constraints if policy in ("v2", "v2.1", "v2.2", "v2.3") else None,
                                  **(arbiter_kwargs or {}))
         self.obs = Observability(self.store, clock, trace_path)
         self.executor = ShadowExecutor()        # the only executor: it cannot execute
@@ -144,7 +144,7 @@ class Kernel:
             self._update_world(ev)
             self.objectives.refresh()
             cycle.proposal = self._propose(ev, cycle.decision)
-            if self.policy in ("v2", "v2.1", "v2.2"):
+            if self.policy in ("v2", "v2.1", "v2.2", "v2.3"):
                 cycle.proposal = self._audit(ev, cycle.decision, cycle.proposal)
                 self._conclude(ev, cycle.decision, cycle.proposal)
             if cycle.proposal is not None and cycle.proposal.steps:
@@ -220,7 +220,7 @@ class Kernel:
         sig = d.signature or signature(ev)
         dismissed = from_model and (prop.kind == "no_action" or not prop.steps) and prop.kind != "observe_more" \
             and (f.failure or f.surprise)
-        if dismissed and self.policy in ("v2.1", "v2.2") and not f.failure and self._back_to_expected(ev):
+        if dismissed and self.policy in ("v2.1", "v2.2", "v2.3") and not f.failure and self._back_to_expected(ev):
             dismissed = False          # v2.1: "nothing to do" is right when a reading returns to normal
         if dismissed:
             self.arbiter.memory.model_rejected(sig, ev.type)
@@ -243,7 +243,7 @@ class Kernel:
         return self._accepted(ev, sig, prop, from_model)
 
     def _accepted(self, ev, sig, prop, from_model):
-        if from_model and self.policy in ("v2.1", "v2.2"):
+        if from_model and self.policy in ("v2.1", "v2.2", "v2.3"):
             row = self.arbiter.memory.get(sig)
             if row and row["model_rejections"] > 0:
                 self.arbiter.memory.model_rejection_consumed(sig, ev.type)
@@ -258,7 +258,7 @@ class Kernel:
     def _conclude(self, ev: E.KernelEvent, d: A.Decision, prop: Optional[Proposal]) -> None:
         from pinpoint.kernel.policy_v2 import conclusion_of, signature
         sig = d.signature or signature(ev)
-        if self.policy in ("v2.1", "v2.2") and (d.mode == A.ASK_CJ or
+        if self.policy in ("v2.1", "v2.2", "v2.3") and (d.mode == A.ASK_CJ or
                                       (prop is not None and prop.source == "rule:escalate")):
             # v2.1: asking CJ is not evidence that the event needed action (it was the
             # self-reinforcing part of the v2 escalation loop, T-02); no conclusion yet
@@ -274,7 +274,7 @@ class Kernel:
     def drain_pending(self, max_n: int = 2, before: Optional[Callable] = None) -> List[Cycle]:
         """Revisit reasoning deferred during a model outage (v2). Oldest and most
         urgent first; a row is removed only once reasoning produced a proposal."""
-        if self.policy not in ("v2", "v2.1", "v2.2") or self.estop() or not self.reasoning.available():
+        if self.policy not in ("v2", "v2.1", "v2.2", "v2.3") or self.estop() or not self.reasoning.available():
             return []
         import json as _json
         from pinpoint.kernel.policy_v2 import signature

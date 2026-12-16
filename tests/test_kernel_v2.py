@@ -383,3 +383,23 @@ class TestV22:
 
 def test_no_kernel_cycle_errors_v22():
     test_no_kernel_cycle_errors_on_dev_scenario("E22")
+
+
+class TestV23:
+    """v2.3 (experimental, opt-in, NOT accepted): an even split is a contradiction either way."""
+
+    def k(self):
+        k = k2(lambda r: act("notify_cj"), policy="v2.3")
+        k.world.expect("web", "status", "up")
+        return k
+
+    def test_even_split_returning_to_normal_is_a_contradiction(self):
+        k = self.k()
+        _obs(k, "a", "down")
+        assert _obs(k, "b", "up").decision.features.conflict is True        # v2.2 said False
+
+    def test_majority_still_settles(self):
+        k = self.k()
+        _obs(k, "a", "down")
+        _obs(k, "b", "up")
+        assert _obs(k, "c", "up").decision.features.conflict is False

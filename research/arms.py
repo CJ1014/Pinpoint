@@ -330,8 +330,16 @@ class PinPointHybridV22(PinPointHybrid):
         super().__init__(cache, domain, arbiter_kwargs, step_s, version="v2.2")
 
 
+class PinPointHybridV23(PinPointHybrid):
+    """Arm E23: kernel policy v2.3 (symmetric split rule for contradictions)."""
+    name = "E23_pinpoint_hybrid_v23"
+
+    def __init__(self, cache, domain=None, arbiter_kwargs=None, step_s=30.0):
+        super().__init__(cache, domain, arbiter_kwargs, step_s, version="v2.3")
+
+
 ARMS = {"A": LLMEveryEvent, "B": EventDriven, "C": Rules, "D": PlanCache, "E": PinPointHybrid,
-        "E2": PinPointHybridV2, "E21": PinPointHybridV21, "E22": PinPointHybridV22}
+        "E2": PinPointHybridV2, "E21": PinPointHybridV21, "E22": PinPointHybridV22, "E23": PinPointHybridV23}
 
 
 def build(names: List[str], cache: Optional[AnswerCache], arm_kwargs: Optional[dict] = None,

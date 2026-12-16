@@ -17,7 +17,7 @@
 
 | Work | Initiative | Depends on |
 |---|---|---|
-| Contradiction handling under **realistic** contradictions: v2.2 scores 0.63 (v2.1: 0.99 on the split but 0.55 on the resolution). Next kernel target; freeze a realistic held-out set first | PinPoint contradictory information | — |
+| Ideal-observer labels in the simulator (best decision given only the information available), then re-baseline contradiction handling; rule-counting has hit its limit (`CONTRADICTIONS_V23.md`) | PinPoint evaluation integrity, contradictory information | — |
 | Learning from past mistakes: source reliability scored only against later independent readings (the generator now provides them), never against test labels | PinPoint learning | realistic held-out set |
 | Weak-model human-contact cost: fewer unnecessary escalations with weak models | PinPoint reasoning reliability | — |
 | Long-lived-state continuity experiment: constraints stated once, strategies with delayed value, planted wrong conclusions; pre-registered | PinPoint persistent learning | — |

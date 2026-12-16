@@ -45,7 +45,7 @@ NO_ACTION = "NO_ACTION"
 STRUCTURED = "STRUCTURED"      # v2: the answer follows from CJ's constraints/routines, no model
 ASK_CJ = "ASK_CJ"              # v2: human clarification
 MODES = (REASON, ROUTINE, OBSERVE_MORE, NO_ACTION, STRUCTURED, ASK_CJ)
-POLICIES = ("v1", "v2", "v2.1", "v2.2")   # v2.1: escalation-loop fix; v2.2: source-weighed contradictions
+POLICIES = ("v1", "v2", "v2.1", "v2.2", "v2.3")   # v2.1: escalation-loop fix; v2.2: source-weighed contradictions
 
 
 @dataclass
@@ -145,7 +145,7 @@ class Arbiter:
         self._last_obs: Dict[str, tuple] = {}         # v2: key -> (value, source, ts) of the latest reading
         self._src_obs: Dict[str, dict] = {}           # v2.2: key -> {source: (value, ts)}, confident readings
         self.memory = None
-        if policy in ("v2", "v2.1", "v2.2"):
+        if policy in ("v2", "v2.1", "v2.2", "v2.3"):
             from pinpoint.kernel.policy_v2 import AssessmentMemory
             self.memory = AssessmentMemory(store, lambda: self._now)
         self._now = 0.0
@@ -161,7 +161,7 @@ class Arbiter:
         self._observe_count: Dict[str, int] = {}
 
     def decide(self, ev: E.KernelEvent) -> Decision:
-        if self.policy in ("v2", "v2.1", "v2.2"):
+        if self.policy in ("v2", "v2.1", "v2.2", "v2.3"):
             return self._decide_v2(ev)
         f = Features()
         f.estop = bool(self.estop())
@@ -232,9 +232,9 @@ class Arbiter:
             # value, so "recent evidence from another source" is tracked here, per reading.
             last = self._last_obs.get(key)
             conf_now = float(p.get("confidence", 1.0))
-            if self.policy == "v2.2":
+            if self.policy in ("v2.2", "v2.3"):
                 f.conflict = bool(self.attention.world.conflicts(p["subject"], p["predicate"])) \
-                    or self._split_evidence(key, ev, p, conf_now)
+                    or self._split_evidence(key, ev, p, conf_now, symmetric=self.policy == "v2.3")
             elif self.policy == "v2.1":
                 # v2.1: a contradiction needs two *confident* readings that disagree.
                 # A confident reading after a low-confidence one resolves it; it does not
@@ -298,7 +298,7 @@ class Arbiter:
             return done(self._reason_or_escalate(ev, f, why))
         return done(Decision(NO_ACTION, "state updated; nothing to do", f))
 
-    def _split_evidence(self, key: str, ev, p: dict, conf_now: float) -> bool:
+    def _split_evidence(self, key: str, ev, p: dict, conf_now: float, symmetric: bool = False) -> bool:
         """v2.2: weigh each source's latest confident reading inside the contradiction window.
 
         - A reading that moves AWAY from the expected state needs a strict majority
@@ -326,6 +326,11 @@ class Arbiter:
         subj, pred = p.get("subject"), p.get("predicate")
         back_to_normal = (self.attention.world.has_expectation(subj, pred)
                           and not self.attention.world.violated_expectations(subj, pred, p.get("value")))
+        if symmetric:
+            # v2.3: an even split is a contradiction whichever value dissents; a strict majority
+            # of independent sources settles it. (v2.2's "returning to normal wins ties" failed
+            # under realistic contradictions, where the normal-looking reading is sometimes wrong.)
+            return against >= agree
         return against > agree if back_to_normal else against >= agree
 
     def _reason_or_escalate(self, ev, f: Features, why: str) -> Decision:
@@ -334,7 +339,7 @@ class Arbiter:
         if row and row["model_rejections"] >= self.max_model_rejections and not f.from_cj:
             # the model's answers for this kind of event were rejected repeatedly:
             # the current reasoning strategy is inadequate here, so ask the human
-            if self.policy in ("v2.1", "v2.2"):
+            if self.policy in ("v2.1", "v2.2", "v2.3"):
                 # v2.1: escalating consumes one rejection, so the model gets another chance
                 # next time instead of the signature going to CJ for ever (T-02)
                 self.memory.model_rejection_consumed(signature(ev), ev.type)
