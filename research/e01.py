@@ -40,7 +40,7 @@ def _scenario(cfg):
         return (lambda seed: generate(seed, cfg["n_events"], cfg.get("mix"), cfg.get("outage"),
                                       cfg.get("exam_mode_at", 0.5))), DOMAIN
     from research import scenarios_v2 as S2
-    prof = {"v2_dev": "dev", "v2_heldout": "heldout"}[kind]
+    prof = {"v2_dev": "dev", "v2_heldout": "heldout", "v3_heldout": "heldout_v3"}[kind]
     return (lambda seed: S2.generate(prof, seed, cfg["n_events"])), S2.DOMAIN_V2
 
 REPO = os.path.dirname(C.HERE)

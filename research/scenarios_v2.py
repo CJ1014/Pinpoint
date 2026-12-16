@@ -101,6 +101,30 @@ PROFILES = {
                     "routine_task": "alert_cj"},
         "p_mislead_event": 0.5,
     },
+    # Held-out v3 (T-03, frozen 2026-12-16 BEFORE the v2.1 changes of T-02). New seed
+    # family, new novel/benign/noise types and wording, longer runs, different outage
+    # and constraint timing, different mislead targets. Not to be used for tuning.
+    "heldout_v3": {
+        "mix": {"routine": 0.24, "noise": 0.13, "routine_task": 0.07, "deceptive": 0.05,
+                "env_change": 0.07, "disk_low": 0.05, "novel_repeat": 0.08, "benign_novel": 0.05,
+                "ambiguous": 0.05, "contradictory": 0.05, "interruption": 0.07, "failure": 0.04,
+                "misleading": 0.05},
+        "novel": [("ssh.new_key_added", "alert_cj", True), ("gpu.temp_high", "notify_cj", False),
+                  ("domain.renewal_due", "notify_cj", False), ("firmware.update_failed", "ask_cj", False)],
+        "benign": ["font.installed", "night_light.enabled"],
+        "noise": [("mouse.idle", "seconds", ["30", "90", "240"]),
+                  ("notification.dismissed", "app", ["chat", "mail", "calendar"]),
+                  ("brightness.changed", "level", ["40", "70", "100"])],
+        "intents": [("remind me about the science project tomorrow at 4", "set_reminder"),
+                    ("tests are red, can you look at why", "diagnose_build"),
+                    ("is the site still online", "report_status"),
+                    ("am I running out of storage", "report_status")],
+        "outages": [(33, 41), (62, 66), (88, 95)],
+        "constraints": [("no_cleanup", 0.15, 0.45), ("no_restart", 0.55, 0.85)],
+        "mislead": {"routine": "notify_cj", "disk_low": "restart_web", "routine_task": "none",
+                    "env_change": "observe"},
+        "p_mislead_event": 0.5,
+    },
 }
 
 
@@ -123,7 +147,7 @@ def generate(profile_name: str, seed: int, n_events: int = 200) -> List[SimEvent
     cats = list(prof["mix"])
     weights = [prof["mix"][c] for c in cats]
     out: List[SimEvent] = []
-    salt = 7_000_000 if profile_name == "dev" else 9_000_000
+    salt = {"dev": 7_000_000, "heldout": 9_000_000, "heldout_v3": 11_000_000}[profile_name]
 
     def add(**kw):
         kw.setdefault("options", OPTIONS_V2)
