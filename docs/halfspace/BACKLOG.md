@@ -35,6 +35,13 @@
 
 | Work | Why it waits | Approved? |
 |---|---|---|
+| Archive the Way-Through (One Shot) repository: Settings → General → Danger Zone → Archive | repository settings are refused through this environment's GitHub proxy | yes (archive approved) |
+| Hyperspatial PR #5: bump serde/serde_json for new security advisories (cargo-deny red on main) | dependency change; not covered by the docs-merge approval | — |
+| MC Baseball PR #2 (assessment + backlog) and its decisions: platform, next focus, MLB data terms, rename default branch | review / settings | — |
+
+
+| Work | Why it waits | Approved? |
+|---|---|---|
 | **Revoke the two Anthropic API keys pasted earlier** | only CJ can; urgent | — |
 | One supervised laptop session (`LAPTOP_SESSION.md`): key revocation, tests, evaluation repo, Sentinel test account, validation, model benchmark, real-model kernel evaluation (~95 GPU-min) | needs CJ at the laptop | yes |
 | Create the Windows test account; then run the Sentinel prototype in it | system change on CJ's laptop | **yes** |

@@ -78,3 +78,10 @@ Per instructions, no replacement repositories were created.
 | Command Center | README describes M1–M4 | to update on its own branch with the board work, after review |
 | EverFest | released 1.0.0 (milestones were the path to release) | none needed |
 | Others (website, OddFrame, One Shot, MC Baseball, All Create) | no milestone system found | none |
+
+**2026-12-17 update:**
+- Continuous-development branches **merged** in Hyperspatial (#4), Stellar Engineering (#14), SOVEREIGN (#1) and THRESHOLD (#1).
+- Command Center board **merged** (#4); not deployed or migrated.
+- One Shot: archive note pushed; GitHub archiving waits on CJ (the settings API is refused here).
+- MC Baseball: revived; assessment and backlog PR #2 (unmerged).
+- Hyperspatial: dependency security fix PR #5 (unmerged; needs CJ).

@@ -2,6 +2,24 @@
 
 Newest first. Short entries. Evidence lives in commits and the linked docs.
 
+## 2026-12-17 (night)
+
+**Merged (approved):**
+- Command Center board (#4), after a final review that fixed 3 defects: archived prerequisites still counting, a cycle search that could exceed D1's parameter limit, a depth limit missing deep cycles. Plus a misleading audit row. 70 tests.
+- Continuous-development documentation in Hyperspatial (#4), Stellar Engineering (#14), SOVEREIGN (#1) and THRESHOLD (#1).
+
+Nothing deployed or migrated.
+
+**Found:** Hyperspatial's `cargo-deny` is red on `main` because of new `serde_json` advisories and yanked `serde`. Fix PR #5 (57/57 tests pass) waits on CJ.
+
+**One Shot:** identity confirmed; archive note pushed. The archive switch itself is refused through this environment, so it waits on CJ.
+
+**MC Baseball revived:** builds cleanly; 106 unit tests and all 21 GameTests pass. Assessment and backlog in PR #2.
+
+**Shared Minecraft research:** three NeoForge 1.21.1 projects share a platform; MC Baseball is on Forge 1.20.1. Recommended: a template plus selective copy-in, no shared runtime library (`MINECRAFT_SHARED_TECH.md`).
+
+**Studio world v0:** hidden evolving truth, causes vs symptoms, consequences, unreliable sources, an independent ideal-observer judge, three baselines (`STUDIO_WORLD.md`). The first run exposed a flaw in the world itself (restarting healthy services cost nothing), fixed inside the world.
+
 ## 2026-12-17 (evening)
 
 **Done:**

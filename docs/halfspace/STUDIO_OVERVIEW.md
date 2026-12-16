@@ -6,15 +6,16 @@
 
 | State | Projects |
 |---|---|
-| **Active development** (changed within about 4 weeks; work queued) | PinPoint (with Sentinel, Phoenix, Evolution), Halfspace Command Center, WILDLINES, SOVEREIGN, Hyperspatial, Stellar Engineering, THRESHOLD |
+| **Active development** (changed within about 4 weeks; work queued) | PinPoint (with Sentinel, Phoenix, Evolution), Halfspace Command Center, WILDLINES, SOVEREIGN, Hyperspatial, Stellar Engineering, THRESHOLD, **MC Baseball (revived 2026-12-17)** |
 | **Maintenance** (shipped; changes are fixes or small updates) | Halfspace Website (live, with billing), EverFest (1.0.0 released) |
 | **Research** (exploratory, results not yet product) | PinPoint cognitive research; Hyperspatial's 4D engine core (also active) |
-| **Dormant** (no change in over 2 months) | One Shot (repository "Way-Through", since 2026-09-27), MC Baseball (since 2026-10-03), All Create Stuf and Things (since 2025-08) |
+| **Dormant (kept, by decision)** | All Create Stuf and Things (since 2025-08) |
+| **Archived (history preserved)** | One Shot (repository "Way-Through"): archive note added; the GitHub archive switch is waiting on CJ (settings change) |
 | **Paused / waiting** (recent, but the last work waits on review) | OddFrame Production (Shorts #004–#007 in script review since 2026-11-17) |
 | **Placeholder** | Streetbound (README only) |
 | **Unimplemented concepts** | ELSEWHERE, Alexandria, Soma, Oneiric, Synapse, Lifeline |
 
-"Dormant" is a description, not a judgement. It means a project needs CJ to say whether to continue it, keep it as is, or archive it.
+Portfolio decisions (2026-12-17): One Shot archived, MC Baseball revived, All Create Stuf and Things kept dormant.
 
 ## Project by project
 
@@ -32,8 +33,8 @@
 | **SOVEREIGN** | nation-building Minecraft server + custom mod | NeoForge 21.1 modpack (pinned manifest) + Java mod (SQLite, audit log) | ~16 third-party mods incl. Kiloton (All Rights Reserved) | v0.2.0 on a localhost server | public server launch |
 | **Stellar Engineering** | stellar-megastructure Minecraft mod | NeoForge 1.21.1, Java; server-authoritative settings, versioned world state | NeoForge | foundation done; blocked on the energy spec | full catastrophe-and-restoration arc |
 | **EverFest** | living holiday calendar for Minecraft villages | NeoForge 1.21.1, Java | optional Serene Seasons | released 1.0.0 | maintenance |
-| **MC Baseball** | playable baseball in Minecraft, with live MLB following | Forge 1.20.1, Java (source recovered from the 0.7.0 jar) | Forge; a live MLB data feed | dormant since October | — |
-| **One Shot** (repository "Way-Through") | browser first-person stickman shooter | JavaScript, three.js (vendored), everything generated in code | none at runtime | playable; dormant | — |
+| **MC Baseball** | playable baseball in Minecraft, with live MLB following | Forge 1.20.1, Java (source recovered from the 0.7.0 jar) | Forge; a live MLB data feed | **active again**: build and all tests green (106 unit, 21 GameTests); see its `docs/ASSESSMENT.md` | Live Mode phases 5–7, presentation |
+| **One Shot** (repository "Way-Through") | browser first-person stickman shooter | JavaScript, three.js (vendored), everything generated in code | none at runtime | **archived** (history preserved) | — |
 | **OddFrame Production** | coordination for the OddFrame Shorts video series | Markdown plans and reviews; a Claude Code video skill | local render projects | 4 Shorts in script review | ongoing series |
 | **All Create Stuf and Things** | Fabric Create-modpack listing | README + licence only | Modrinth pack (external) | dormant | — |
 | **Streetbound** | unknown | none yet | — | placeholder | — |

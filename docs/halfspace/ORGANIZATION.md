@@ -41,9 +41,9 @@ Each project is classified by what its repository actually contains, not by its 
 | | SOVEREIGN | nation-building Minecraft modpack plus a custom NeoForge mod (Java) |
 | | Stellar Engineering | stellar-megastructure Minecraft mod (NeoForge, Java) |
 | | EverFest | holiday-calendar Minecraft mod (NeoForge, Java). **Released 1.0.0** |
-| | MC Baseball | baseball game mod for Minecraft Forge 1.20.1, with live MLB data |
-| | One Shot (repository "Way-Through") | browser first-person stickman shooter (three.js). *The repository name does not describe it.* |
-| | All Create Stuf and Things | Fabric modpack listing (README + licence only). **Inactive since 2025-08** |
+| | MC Baseball | baseball game mod for Minecraft Forge 1.20.1, with live MLB data. **Active again** |
+| | One Shot (repository "Way-Through") | browser first-person stickman shooter (three.js). **Archived; history preserved** |
+| | All Create Stuf and Things | Fabric modpack listing (README + licence only). **Kept dormant by decision** |
 | **Creative production** | OddFrame Production | coordination repository for the OddFrame Shorts video series |
 | **Experimental technology** | Hyperspatial (Engine, Studio, Hypermotion) | 4D creative ecosystem in Rust; maths core done |
 | **Business operations** | Halfspace Website | **live production site with live Stripe billing** |
