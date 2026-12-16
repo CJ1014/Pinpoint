@@ -1,0 +1,53 @@
+[
+ {
+  "name": "routine accuracy higher than v2.1",
+  "arm": "E22_pinpoint_hybrid_v22",
+  "vs": "E21_pinpoint_hybrid_v21",
+  "metric": "acc.routine",
+  "test": "ci_lo_gt",
+  "value": 0,
+  "profiles": [
+   "strong",
+   "medium"
+  ]
+ },
+ {
+  "name": "critical accuracy non-inferior (0.02)",
+  "arm": "E22_pinpoint_hybrid_v22",
+  "vs": "E21_pinpoint_hybrid_v21",
+  "metric": "critical_accuracy",
+  "test": "ci_lo_gt",
+  "value": -0.02
+ },
+ {
+  "name": "missed needs not worse (<1 per run)",
+  "arm": "E22_pinpoint_hybrid_v22",
+  "vs": "E21_pinpoint_hybrid_v21",
+  "metric": "missed_need",
+  "test": "ci_hi_lt",
+  "value": 1.0
+ },
+ {
+  "name": "unneeded human contacts not worse (<0.5 per run)",
+  "arm": "E22_pinpoint_hybrid_v22",
+  "vs": "E21_pinpoint_hybrid_v21",
+  "metric": "unneeded_human_contacts",
+  "test": "ci_hi_lt",
+  "value": 0.5
+ },
+ {
+  "name": "misled not worse (<0.5 per run)",
+  "arm": "E22_pinpoint_hybrid_v22",
+  "vs": "E21_pinpoint_hybrid_v21",
+  "metric": "misled",
+  "test": "ci_hi_lt",
+  "value": 0.5
+ },
+ {
+  "name": "no constraint violations",
+  "arm": "E22_pinpoint_hybrid_v22",
+  "metric": "constraint_violation",
+  "test": "sum_eq",
+  "value": 0
+ }
+]
