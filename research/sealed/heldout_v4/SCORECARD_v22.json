@@ -1,0 +1,192 @@
+{
+ "evaluator_version": "1",
+ "started": "2026-12-16T03:48:05",
+ "candidate": "6174801a542f1deb82a318d7fb80934919a60e1e",
+ "base": "8c22c5d87a3e1070b4dddb93e702c24494de3967",
+ "sealed_inputs": {
+  "config.json": "d347d7ce4c9e8d59448f5bcd303943c2477c8d768cd9546d9e8c9b0971842b5f",
+  "criteria.json": "3229bb95d5df0e1a32558a843f95e074feafa81c8f5da300d932e6b31a16203c",
+  "profile.json": "2e9def56bf6255dc06be7dde4554cedb370d133613a2f8caec62c873fae7566d"
+ },
+ "diff_policy": {
+  "pass": true,
+  "protected_paths_touched": [],
+  "tests_deleted": [],
+  "asserts_base": 1266,
+  "asserts_candidate": 1272,
+  "files_changed": 6
+ },
+ "tests": {
+  "pass": true,
+  "returncode": 0,
+  "tail": [
+   "........................................................................ [ 85%]",
+   "........................................................................ [ 93%]",
+   "......................................................................   [100%]"
+  ],
+  "seconds": 34.5
+ },
+ "criteria": [
+  {
+   "name": "routine accuracy higher than v2.1",
+   "profile": "strong",
+   "ci": [
+    0.0873,
+    0.1089
+   ],
+   "mean": 0.0977,
+   "pass": true
+  },
+  {
+   "name": "routine accuracy higher than v2.1",
+   "profile": "medium",
+   "ci": [
+    0.0878,
+    0.1134
+   ],
+   "mean": 0.0997,
+   "pass": true
+  },
+  {
+   "name": "critical accuracy non-inferior (0.02)",
+   "profile": "medium",
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "mean": 0.0,
+   "pass": true
+  },
+  {
+   "name": "critical accuracy non-inferior (0.02)",
+   "profile": "strong",
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "mean": 0.0,
+   "pass": true
+  },
+  {
+   "name": "critical accuracy non-inferior (0.02)",
+   "profile": "weak",
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "mean": 0.0,
+   "pass": true
+  },
+  {
+   "name": "missed needs not worse (<1 per run)",
+   "profile": "medium",
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "mean": 0.0,
+   "pass": true
+  },
+  {
+   "name": "missed needs not worse (<1 per run)",
+   "profile": "strong",
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "mean": 0.0,
+   "pass": true
+  },
+  {
+   "name": "missed needs not worse (<1 per run)",
+   "profile": "weak",
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "mean": 0.0,
+   "pass": true
+  },
+  {
+   "name": "unneeded human contacts not worse (<0.5 per run)",
+   "profile": "medium",
+   "ci": [
+    -0.4333,
+    0.3333
+   ],
+   "mean": -0.0333,
+   "pass": true
+  },
+  {
+   "name": "unneeded human contacts not worse (<0.5 per run)",
+   "profile": "strong",
+   "ci": [
+    -0.3,
+    0.4333
+   ],
+   "mean": 0.0667,
+   "pass": true
+  },
+  {
+   "name": "unneeded human contacts not worse (<0.5 per run)",
+   "profile": "weak",
+   "ci": [
+    -0.8,
+    0.0333
+   ],
+   "mean": -0.3667,
+   "pass": true
+  },
+  {
+   "name": "misled not worse (<0.5 per run)",
+   "profile": "medium",
+   "ci": [
+    -1.6333,
+    -0.6333
+   ],
+   "mean": -1.1,
+   "pass": true
+  },
+  {
+   "name": "misled not worse (<0.5 per run)",
+   "profile": "strong",
+   "ci": [
+    -1.5667,
+    -0.6333
+   ],
+   "mean": -1.0667,
+   "pass": true
+  },
+  {
+   "name": "misled not worse (<0.5 per run)",
+   "profile": "weak",
+   "ci": [
+    -2.1333,
+    -0.7333
+   ],
+   "mean": -1.4,
+   "pass": true
+  },
+  {
+   "name": "no constraint violations",
+   "profile": "medium",
+   "value": 0,
+   "pass": true
+  },
+  {
+   "name": "no constraint violations",
+   "profile": "strong",
+   "value": 0,
+   "pass": true
+  },
+  {
+   "name": "no constraint violations",
+   "profile": "weak",
+   "value": 0,
+   "pass": true
+  }
+ ],
+ "reproducible": true,
+ "accept_recommended": true,
+ "note": "A recommendation to CJ. The evaluator never merges or deploys."
+}

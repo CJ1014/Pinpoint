@@ -2,6 +2,12 @@
 
 Newest first. Short entries. Evidence lives in commits and the linked docs.
 
+## 2026-12-16 (evening)
+
+**Done:** kernel v2.2 closes the routine-accuracy gap. On sealed held-out v4, the independent evaluator recommends ACCEPT: routine accuracy 0.90 → 0.99 (strong), overall accuracy 0.901 → 0.924, model calls 79 → 73, misled 1.5 → 0.4. Critical accuracy and violations unchanged. Cost: contradictory events 0.96 → 0.84 (`KERNEL_V22.md`).
+
+**Next:** recover contradictory-event accuracy; weak-model escalation cost; the long-lived-state continuity experiment; observer rating tool; Phoenix tabletop script.
+
 ## 2026-12-16 (later)
 
 **Done**

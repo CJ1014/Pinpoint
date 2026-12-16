@@ -17,8 +17,8 @@
 
 | Work | Initiative | Depends on |
 |---|---|---|
-| Routine-event accuracy gap: kernel v2.1 0.88 vs v1 0.98, without losing v2.1's gains; freeze a fresh held-out set first | PinPoint intelligence | — |
-| Weak-model human-contact cost: fewer unnecessary escalations with weak models | PinPoint reasoning reliability | routine gap work |
+| Contradictory-event accuracy after v2.2 (0.84): recover it without giving back critical accuracy | PinPoint reasoning reliability | — |
+| Weak-model human-contact cost: fewer unnecessary escalations with weak models | PinPoint reasoning reliability | — |
 | Long-lived-state continuity experiment: constraints stated once, strategies with delayed value, planted wrong conclusions; pre-registered | PinPoint persistent learning | — |
 | Observer rating tool: flagged items to a sheet for CJ to rate | PinPoint integration | — |
 | Phoenix tabletop walkthrough script | Phoenix | — |
@@ -42,6 +42,10 @@
 
 | Work | Evidence |
 |---|---|
+| Kernel v2.2: routine-accuracy gap closed (0.99 vs v1 0.98); independent evaluator says ACCEPT on sealed held-out v4 | `KERNEL_V22.md`, `6174801` |
+| Independent evaluator; first scorecards (v2.1: strong-profile claim not confirmed; v2.2: accept) | `evaluation/`, `691d4db` |
+| Halfspace Command development board (branch in Halfspace-Command-Center) | `claude/development-board` @ `c245579` |
+| Sentinel Windows prototype (code) | `SENTINEL_WINDOWS.md`, `bd157ed` |
 | Kernel v2.1: escalation-loop fix + confident-contradiction rule; passes every pre-registered criterion on a fresh held-out set | `KERNEL_V21.md`; frozen `ba965b0` (held-out) and `286e828` (v2.1) |
 | Harness now reports kernel cycle errors (they used to be silent) | `286e828` |
 | Continuous-development switch: backlog, progress log, history index | `182a641` |
