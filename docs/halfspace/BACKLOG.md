@@ -23,7 +23,7 @@
 | Observer rating tool: flagged items to a sheet for CJ to rate | PinPoint integration | — |
 | Phoenix tabletop walkthrough script | Phoenix | — |
 | Interventional failure attribution (knowledge gap vs strategy failure): design + simulated test | PinPoint cognitive architecture | — |
-| Project inventory: fill in records from the selected repositories (read-only) | Unification | CJ names the repositories |
+| Project inventory: confirm which unlisted repositories are Halfspace projects; locate ELSEWHERE, Alexandria, Soma, Oneiric, Synapse, Lifeline | Unification | CJ 
 
 ## Waiting on CJ
 
