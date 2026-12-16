@@ -1,6 +1,6 @@
 # Halfspace project inventory
 
-*Living document. Last checked 2026-12-16.*
+*Living document. Last checked 2026-12-17. Portfolio confirmed by CJ: 14 repositories, plus 6 registered concepts. Organisation: `ORGANIZATION.md`.*
 
 **Sources:**
 - GitHub repository metadata;
@@ -8,7 +8,7 @@
 
 The earlier round-based inventory (`HALFSPACE_UNIFICATION_ROUND4.md`) is kept as history.
 
-**Access granted (read-only):** Hyperspatial, Stellar-Engineering, streetbound, Wildlines, SOVEREIGN. EverFest is public, so it was read without attaching anything. Command Center already has write access for the board pull request.
+**Access (read-only unless noted):** Hyperspatial, Stellar-Engineering, streetbound, Wildlines, SOVEREIGN, Halfspace-Website, THRESHOLD, OddFrame-Production. EverFest, Way-Through, Mc-Baseball and AllCreateStufAndThings are public and were read without attaching anything. **Write access, for documentation branches only:** Hyperspatial, Stellar-Engineering and SOVEREIGN (branch `claude/continuous-development`, not merged). Command Center: branch `claude/development-board` (PR #4, not merged). **THRESHOLD write access was refused by the permission check**, so its milestone documents are unchanged.
 
 ## Selected projects
 
@@ -22,6 +22,12 @@ The earlier round-based inventory (`HALFSPACE_UNIFICATION_ROUND4.md`) is kept as
 | **Streetbound** | `CJ1014/streetbound` (private) | unknown | **empty placeholder**: one README containing only its title (2026-12-02) | — | none | none |
 | **WILDLINES** | `CJ1014/Wildlines` (private) | open-world off-road riding sandbox (Ride, Build, Customize, Explore) | **already on continuous development** with a living roadmap; playable riding prototype | Unreal Engine 5.9, C++ | none | none |
 | **SOVEREIGN** | `CJ1014/SOVEREIGN` (private) | Minecraft 1.21.1 modpack + SOVEREIGN mod: build a nation, shape history | living status; mod v0.2.0 deployed on a localhost server; "no milestone past M0 without CJ's approval" | Java (NeoForge), pinned mod manifest | none for own code; depends on **Kiloton** (third-party, All Rights Reserved, not committed: good) | none |
+| **Halfspace Website** | `CJ1014/Halfspace-Website` (private) | the studio's public site: services, portfolio, pricing, Stripe-hosted checkout | **live production; live billing enabled** (2026-12-06) | static site + Cloudflare Pages Functions | none | **business-critical: no AI or agent access** |
+| **THRESHOLD** | `CJ1014/THRESHOLD` (private) | first-person liminal horror and puzzle game; an AI character guides the player | playable prologue built and polished; uses a milestone plan (`Docs/MILESTONES.md`) | Unity 6 + URP, C# (1,861 files) | none | none (its in-game AI is fiction, not PinPoint) |
+| **OddFrame Production** | `CJ1014/OddFrame-Production` (private) | coordination for the OddFrame Shorts video series (plans, look-dev reviews, status) | active; Shorts #004–#007 in script review | Markdown + one PowerShell script | none | none |
+| **One Shot** (repository `Way-Through`) | `CJ1014/Way-Through` (public) | browser first-person stickman shooter; all geometry and audio generated in code | playable; last change 2026-09-27 | JavaScript, three.js r186 (vendored) | none (three.js MIT, vendored with its licence) | none |
+| **MC Baseball** | `CJ1014/Mc-Baseball` (public) | playable baseball for Minecraft Forge 1.20.1, with live MLB game following | Live Mode "phase 4"; last change 2026-10-03 | Java (Forge) | none | none |
+| **All Create Stuf and Things** | `CJ1014/AllCreateStufAndThings` (public) | Fabric Create-modpack listing | README + licence only; inactive since 2025-08 | — | **MIT** | none |
 | **ELSEWHERE** | **not found** | — | no repository, no mention in any repository checked | — | — | — |
 
 ## Things worth CJ's attention (observations only; nothing was changed)
@@ -33,9 +39,9 @@ The earlier round-based inventory (`HALFSPACE_UNIFICATION_ROUND4.md`) is kept as
 5. **No committed secrets were found.** All seven repositories were scanned for common key and token patterns (Anthropic, Stripe live, GitHub, AWS, private keys), with no hits.
 6. **Hypermotion exists**, as part of Hyperspatial (135 mentions there). It is not a separate repository, so nothing is missing.
 
-## Halfspace projects missing from the requested list
+## Repositories outside the confirmed portfolio (not included; metadata only)
 
-**Repositories that exist but were not on the list.** Metadata only; they were not read because they weren't selected.
+Not part of Halfspace unless CJ says so: BikeHub, Video-Editor, MacOS, CardSurge, shadowline-terminal, shadowline-terminal-1. *(The table below is the earlier list, kept for the record; Halfspace-Website, THRESHOLD, OddFrame-Production, Way-Through, Mc-Baseball and AllCreateStufAndThings have since been confirmed.)*
 
 | Repository | Visibility | Last push | Note |
 |---|---|---|---|
@@ -51,7 +57,7 @@ The earlier round-based inventory (`HALFSPACE_UNIFICATION_ROUND4.md`) is kept as
 | `AllCreateStufAndThings` | public | 2025-08-26 | probably an archive |
 | `shadowline-terminal`, `shadowline-terminal-1` | public | 2025-04-21 | probably a duplicate pair |
 
-**Names CJ mentioned before that have no repository anywhere:**
+**Registered concepts (no implementation location yet):**
 - ELSEWHERE, Alexandria, Soma, Oneiric, Synapse.
 - Lifeline. *Phoenix* is PinPoint's recovery protocol, so "Phoenix + Lifeline" may refer to it, or may be something separate; CJ to clarify.
 
@@ -60,3 +66,15 @@ Per instructions, no replacement repositories were created.
 ## Next for the inventory
 - CJ confirms which of the unlisted repositories are Halfspace projects; then read-only access to those, if wanted.
 - Where ELSEWHERE and the other unlocated projects live, if they exist outside GitHub (for example a local folder or a design doc).
+
+## Continuous development status per project (2026-12-17)
+
+| Project | Model | Change |
+|---|---|---|
+| PinPoint, WILDLINES | continuous | already |
+| SOVEREIGN | continuous, with leftover milestone wording | doc branch adds the missing backlog sections and removes the stale items |
+| Hyperspatial, Stellar Engineering | milestone gates | doc branch: living backlog; milestone plans kept as history |
+| THRESHOLD | milestone plan | **not changed**: write access was refused; needs CJ's go-ahead |
+| Command Center | README describes M1–M4 | to update on its own branch with the board work, after review |
+| EverFest | released 1.0.0 (milestones were the path to release) | none needed |
+| Others (website, OddFrame, One Shot, MC Baseball, All Create) | no milestone system found | none |
