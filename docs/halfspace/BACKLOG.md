@@ -1,56 +1,50 @@
 # Halfspace development backlog
 
-*Continuously updated. This is the active plan. Round and milestone documents are historical records (see `README.md`).*
+*A living document, organised by priority and dependencies. Older documents with round or decision numbers are historical records (see `README.md`).*
 
-**Status values**
-- **ready:** authorised; can start now.
-- **active:** being worked on.
-- **needs CJ:** waiting on CJ's action or approval.
-- **blocked:** waiting on another task.
-- **done:** evidence linked.
+**What needs approval:** only consequential system changes, spending, account access and production deployment. Routine development (code, tests, CPU experiments and docs in this repository, inside existing isolation) goes ahead without asking.
 
-**Priority:** P0 urgent · P1 high · P2 normal · P3 later.
+## In progress
 
-**Authorisation rule**
-- Routine development needs no extra approval: code, tests, CPU experiments and docs in this repository, on the development branch, inside existing isolation (shadow kernel, sandbox, disposable temp dirs).
-- Anything that touches CJ's computer, accounts, money, GPU budget, other repositories or safety infrastructure needs CJ's approval for that task.
-
-## Active and ready
-
-| ID | Initiative | Task | P | Status | Needs CJ | Depends | Origin |
-|---|---|---|---|---|---|---|---|
-| T-01 | Security | Revoke the two previously pasted Anthropic API keys | P0 | needs CJ | **yes**: only CJ can | — | R5-D2 |
-| T-02 | Reasoning reliability | Kernel v2.1: fix the self-reinforcing escalation loop (defect found in E02); evaluate on a newly frozen held-out set | P1 | **done** | no | — | R5-D3 |
-| T-03 | Independent evaluation | Generate and freeze held-out set v3 *before* the T-02 code changes | P1 | **done** (now used) | no | — | R5-D3 |
-| T-04 | Intelligence (evidence) | Laptop: validation script, E00 benchmark, E01 real model (runbook; ~95 GPU-min already approved in D9) | P1 | needs CJ | **yes**: CJ at the laptop | — | R5-D1 |
-| T-05 | Intelligence (evidence) | Analyse returned laptop results; hardware results report | P1 | blocked | no | T-04 | R5-D1 |
-| T-06 | Persistent learning | E02b design: continuity with long-lived state (constraints stated once, delayed-value strategies, planted wrong conclusions); pre-register; simulated run | P2 | ready | no | — | R5-D5 |
-| T-07 | Persistent learning | E02b real-model run (two local models, proposed ≤ 40 GPU-min) | P2 | blocked | **yes**: GPU budget | T-04, T-06 | R5-D5 |
-| T-08 | Integration | Observer rating tool (flagged items → CSV for CJ to rate) | P2 | ready | no | — | R5-D4 |
-| T-09 | Integration | One-week opt-in observer trial on the laptop; CJ rates flagged items | P2 | blocked | **yes**: CJ's use and time | T-04, T-08 | R5-D4 |
-| T-10 | Sentinel | Windows Job-Object prototype (S1/S4/S5) + Windows fault-injection workers + runbook (code only) | P2 | ready | no | — | R5-D6 |
-| T-11 | Sentinel | Create a separate Windows test account and run T-10 there (dummy workers only) | P2 | blocked | **yes**: system change | T-10 | R5-D6 |
-| T-12 | Phoenix | Tabletop exercise script (damaged install, host compromise, lost key) | P2 | ready | no | — | R5-D7 |
-| T-13 | Phoenix | Tabletop walkthrough with CJ (30–45 min, nothing destructive) | P3 | blocked | **yes**: CJ's time | T-12 | R5-D7 |
-| T-14 | Phoenix | Real-media vault test on spare USB drives; choose encryption | P3 | needs CJ | **yes**: purchase / VeraCrypt install | T-13 | R5-D7 |
-| T-15 | Independent evaluation | Evaluator runner + scorecard format (code, in this repo, for later move) | P2 | ready | no | — | R5-D8 |
-| T-16 | Independent evaluation | Private evaluator repository owned by CJ, with no agent write access; move T-15 there | P2 | needs CJ | **yes**: create the repo | T-15 | R5-D8 |
-| T-17 | Self-improvement | First hand-authored candidate (v2.1) re-scored by the independent evaluator | P2 | blocked | no | T-16 | R5-D8 |
-| T-18 | Halfspace integration | Fill in the inventory for other projects (incl. Wildlines, SOVEREIGN) | P3 | needs CJ | **yes**: either read-only access to chosen repos, or CJ fills in the template | — | R5-D9 |
-| T-19 | Halfspace Command | Choose the task registry (GitHub Issues/Projects per repo, or one board in Halfspace-Command-Center); read-only dashboard prototype | P3 | needs CJ | **yes**: where tasks live, plus any tokens | — | Command concept |
-| T-20 | Cognitive architecture | Interventional failure attribution (knowledge gap vs strategy failure; Round 3 candidate M1): design + simulated test | P3 | ready | no | T-02 | ORIGINALITY_ROUND3 |
-| T-22 | Reasoning reliability | Close the routine-accuracy gap vs v1 (v2.1 0.88 vs v1 0.98) without losing v2's gains; needs held-out v4 | P1 | active | no | — | KERNEL_V21 |
-| T-23 | Independent evaluation | Generate and freeze held-out v4 before the next kernel change | P1 | ready | no | — | KERNEL_V21 |
-| T-21 | Reasoning reliability | Reduce unneeded human contacts with weak models (H6 failure) without losing critical accuracy | P2 | ready | no | T-02 | KERNEL_V2 report |
-
-## Done (recent)
-
-| ID | Task | Evidence |
+| Work | Initiative | State |
 |---|---|---|
-| T-02/T-03 | Kernel v2.1, held-out v3: all pre-registered criteria pass | `ba965b0`, `286e828`, `KERNEL_V21.md` |
-| — | Seccomp for the Gate 0B sandbox | `9524fc5`, `SECCOMP_ROUND4.md` |
-| — | Kernel v2 + held-out evaluation | `53aac8c`, `32a06f0`, `KERNEL_V2_ROUND4.md` |
-| — | E02 continuity pilot + kernel snapshots | `8120ecf` |
-| — | Read-only observer bridge | `9462988` |
-| — | Sentinel mock, Phoenix prototype | `25cec7f`, `1487140` |
-| — | Inventory, including Wildlines and SOVEREIGN | `a27dfc0` |
+| Sentinel Windows prototype: Job-Object containment, suspend / terminate / quarantine, independent verification, misbehaving dummy workers | Sentinel | code being written; runs on CJ's approved test account |
+| Private evaluation repository: evaluator runner, scorecard, setup steps for CJ | Evolution | contents being prepared here; CJ creates the repository and keeps sole write control |
+| Halfspace Command development board in Halfspace-Command-Center | Halfspace Command | approved; preparing the board |
+| Redundant encrypted offline vault plan (two USB drives) | Phoenix | approved for planning; no purchase |
+
+## Up next (authorised, no approval needed)
+
+| Work | Initiative | Depends on |
+|---|---|---|
+| Routine-event accuracy gap: kernel v2.1 0.88 vs v1 0.98, without losing v2.1's gains; freeze a fresh held-out set first | PinPoint intelligence | — |
+| Weak-model human-contact cost: fewer unnecessary escalations with weak models | PinPoint reasoning reliability | routine gap work |
+| Long-lived-state continuity experiment: constraints stated once, strategies with delayed value, planted wrong conclusions; pre-registered | PinPoint persistent learning | — |
+| Observer rating tool: flagged items to a sheet for CJ to rate | PinPoint integration | — |
+| Phoenix tabletop walkthrough script | Phoenix | — |
+| Interventional failure attribution (knowledge gap vs strategy failure): design + simulated test | PinPoint cognitive architecture | — |
+| Project inventory: fill in records from the selected repositories (read-only) | Unification | CJ names the repositories |
+
+## Waiting on CJ
+
+| Work | Why it waits | Approved? |
+|---|---|---|
+| **Revoke the two Anthropic API keys pasted earlier** | only CJ can; urgent | — |
+| Laptop runs: validation, model benchmark, real-model kernel evaluation (~95 GPU-min) | needs CJ at the laptop | yes, budget approved |
+| Create the Windows test account; then run the Sentinel prototype in it | system change on CJ's laptop | **yes** |
+| Create the private evaluation repository | must be owned and written only by CJ | **yes** |
+| Choose which Halfspace repositories to open read-only | account access is per repository | **yes in principle**; list needed |
+| Buy two USB drives; install VeraCrypt | spending; system-level install | planning only |
+| Real-model continuity run (~40 GPU-min) | GPU budget | not yet requested |
+| One-week observer trial with ratings | CJ's time; after the laptop runs | not yet requested |
+
+## Recently completed
+
+| Work | Evidence |
+|---|---|
+| Kernel v2.1: escalation-loop fix + confident-contradiction rule; passes every pre-registered criterion on a fresh held-out set | `KERNEL_V21.md`; frozen `ba965b0` (held-out) and `286e828` (v2.1) |
+| Harness now reports kernel cycle errors (they used to be silent) | `286e828` |
+| Continuous-development switch: backlog, progress log, history index | `182a641` |
+| Seccomp, kernel v2, continuity pilot, observer bridge, Sentinel mock, Phoenix prototype, inventory | see `README.md` |
+
+*Historical identifiers (R5-D…, T-…, H1–H6, E00/E01/E02) stay in the archived documents and configs where they are needed for reproducibility.*
