@@ -59,9 +59,10 @@
    - SOVEREIGN's modpack manifest tooling;
    - MC Baseball as a whole, unless CJ decides to port it.
 
-## Decision this raises for CJ (not urgent)
+## Status
 
-**Should MC Baseball stay on Forge 1.20.1, or eventually move to NeoForge 1.21.1?** Staying is cheaper and safe now; its revival assessment starts on 1.20.1 either way. Moving would let it share the template and components and match the other mods. It is a large port: 190 classes, rendering, networking and GameTests. The recommendation is to stay on 1.20.1 while it is revived, and revisit once its backlog is stable.
+- **Template built:** `studio/minecraft/neoforge-1.21.1-template/` (NeoForge 21.1.267, ModDevGradle, Java 21). It has a `/examplemod status` command, a GameTest harness with one empty-structure test, CI (build + GameTests), a backlog skeleton, and the world-state migrator as the first copy-in component (with its unit test). Verified in the cloud container: `./gradlew build` and `./gradlew runGameTestServer` pass (1 of 1 GameTest). Not yet tested on Windows.
+- **MC Baseball stays on Forge 1.20.1** (CJ, standing-authority message). Revisit once its Live Mode work is finished.
 
 ## Areas the directive asked about, one line each
 
