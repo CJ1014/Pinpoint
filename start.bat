@@ -2,7 +2,7 @@
 title PinPoint
 
 REM ── Configure your model here ──────────────────────────────────────────────
-set OLLAMA_MODEL=llama3.3:latest
+set OLLAMA_MODEL=llama3.1:8b
 REM set OLLAMA_BASE_URL=http://localhost:11434/v1
 REM ───────────────────────────────────────────────────────────────────────────
 
