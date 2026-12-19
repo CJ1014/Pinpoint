@@ -62,6 +62,7 @@ class Scenario:
     stale_cache: List[tuple] = field(default_factory=list)   # (start, end): cached sources repeat old values
     ticks: int = 60
     prior_down: float = 0.05                         # judge's prior that a component is down
+    fixes: Optional[Dict[str, Optional[str]]] = None # overrides of FIXES: the world's rules can change
 
 
 class World:
@@ -75,6 +76,7 @@ class World:
         self.corrupted: Set[str] = set()
         self.cache: Dict[str, str] = {c: UP for c in sc.components}
         self.log: List[dict] = []
+        self.fixes = {**FIXES, **(sc.fixes or {})}
 
     # ── ground truth ─────────────────────────────────────────────────────
     def own_fault(self, c: str) -> Optional[Fault]:
@@ -150,7 +152,7 @@ class World:
             if f.kind == "flapping" and action == "restart":
                 self._resolve(f, relapse_in=5)        # looks fixed; comes back
                 return f"restart {c}: done"
-            if FIXES.get(f.kind) == action:
+            if self.fixes.get(f.kind) == action:
                 self._resolve(f)
             return f"{action} {c}: done"
         if action == "ask_cj":

@@ -29,7 +29,7 @@
 | Persistent cognitive architecture research (`COGNITIVE_RESEARCH.md`): ideal-observer labels → Studio Operations World + baselines (pre-registered) → episodes/outcomes → hypotheses and diagnosis with known unknowns → plans with assumptions and repair → evaluator-gated lessons | PinPoint intelligence | — |
 | Studio-wide overview kept current (`STUDIO_OVERVIEW.md`): active / maintenance / research / dormant / concept | Unification | — |
 
-| Studio world next: PinPoint kernel as an agent; process boundary between agent and judge; unfamiliar fault kinds, multi-step repairs, resource limits; long objectives, requirement changes, interruptions; model swap mid-session; seal a held-out set (`STUDIO_WORLD.md`) | PinPoint intelligence | — |
+| Studio world: outdated-lesson experiment done (recency vs surprise-triggered forgetting; no arm dominates, see `STUDIO_WORLD.md`). Next: change-detection latency, combined rule, repeated changes; PinPoint kernel as an agent; process boundary between agent and judge; unfamiliar fault kinds, multi-step repairs, resource limits; long objectives, requirement changes, interruptions; model swap mid-session; seal a held-out set (`STUDIO_WORLD.md`) | PinPoint intelligence | — |
 
 ## Waiting on CJ
 

@@ -109,7 +109,46 @@ It is *not* given the diagnosis→fix table. Outcomes are judged twice: soon aft
 - It does **not** show general learning. With four fault kinds, "learning" means filling a small table, and transfer works because diagnoses use the same vocabulary across profiles.
 - Small samples, no confidence intervals yet, same author.
 
-The next tests need fault kinds the agent has never seen, diagnoses whose wording changes, and lessons that become outdated.
+The next tests need fault kinds the agent has never seen and diagnoses whose wording changes. Lessons that become outdated are tested in the next section.
+
+## Outdated lessons: when the world's rules change
+
+**Question:** once memory has learned "crash → restart", what happens when the world changes so a crash needs a different fix, and nothing announces it?
+
+**Setup** (`drift.py`; isolated agent process; simulated): each career has 16 scenarios under the usual rules, then 16 after one fix changes. There are 20 careers per condition, and arms are compared on the same careers (paired). A scenario can now carry its own fix table (`Scenario.fixes`), and the judge scores against the world's current rules.
+
+Arms:
+- **count:** `Cognitive`; every outcome counts forever.
+- **recency:** older outcomes fade (×0.7 per new outcome for that diagnosis); 0.7 was chosen before any run and not tuned.
+- **surprise v1:** full counts, but when a confident lesson fails twice in a row its history shrinks.
+- **surprise v2 (reset):** on surprise, the failing fix keeps only its recent failures.
+- **fresh:** no memory carried.
+
+**Mean down-ticks per scenario** (lower is better; "first 4" = the four scenarios right after the change):
+
+| Condition | | count | recency | surprise v1 | surprise v2 | fresh |
+|---|---|---|---|---|---|---|
+| dev, crash→rollback (design set) | before | **14.5** | 14.8 | 14.6 | – | 19.7 |
+| | first 4 after | 27.1 | **14.2** | 21.0 | – | 23.1 |
+| held-out, bad_update→repair_config | before | **15.0** | 16.3 | **15.0** | – | 20.8 |
+| | first 4 after | 14.4 | **13.7** | 14.3 | – | 19.9 |
+| held-out, crash→repair_config | before | **15.0** | 16.3 | **15.0** | – | 20.8 |
+| | first 4 after | 28.9 | **18.1** | 25.8 | – | 32.2 |
+| held-out, crash→clear_disk, unseen careers (v2's only fair test) | before | **14.4** | 15.3 | **14.4** | 14.7 | 18.9 |
+| | first 4 after | 36.9 | **19.7** | 31.6 | 30.2 | 31.8 |
+
+Raw per-career data: `results/STUDIO_WORLD_DRIFT*.json`.
+
+**Findings:**
+- **A stale lesson does real damage.** Straight after "crash" changes, the count-only agent is worse than having no memory at all (36.9 vs 31.8 on the unseen set): it keeps applying the old fix.
+- **Recency weighting adapts fastest:** in paired comparisons it beat count in 17–20 of 20 careers on every "crash" change. **It is not free:** in a stable world it costs 0.3–1.3 down-ticks per scenario (2–8%), worse in 7–12 of 20 careers.
+- **The effect depends on how entrenched the lesson was.** When the changed fault (bad_update) is rare, its lesson was never strong, and all arms do about the same. The first confirmation run, which didn't replicate the design-set gain, showed this.
+- **Surprise-triggered forgetting costs almost nothing in a stable world, but adapts slowly.** v1 recovered about a third to half of recency's gain. A unit test then showed why it was slow: shrinking a history keeps its success ratio, so the stale fix still outranks untried ones. v2 fixes that, but improved only a little on unseen careers (30.2 vs 31.6). So the remaining delay is in detecting the change and relearning, not in how the lesson is discounted.
+- **No arm dominates.** Recency is the better choice where rules change often; surprise-style rules where they rarely do. Neither replaces the default (count) yet.
+
+**Not shown:** recency and surprise each have only one setting (0.7; limit 2), which were not tuned. These are simulated worlds with one rule change per career. The same author wrote the agents and the world.
+
+**Next:** measure detection latency directly; try combining the two (fade only after a surprise, then recover the decay rate); and test repeated changes.
 
 ## Honest limitations of v0
 

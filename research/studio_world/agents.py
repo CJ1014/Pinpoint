@@ -175,7 +175,13 @@ class Cognitive(DiagnoseLearn):
         return max(FIX_ORDER, key=lambda a: ((stats.get(a, [0, 0])[0] + 1) / (stats.get(a, [0, 0])[1] + 2),
                                              -FIX_ORDER.index(a)))
 
+    DECAY = 1.0     # 1.0 = every outcome counts forever; < 1 = older outcomes fade
+
     def record(self, finding, action, success):
+        if self.DECAY < 1.0:
+            for v in self.lessons.get(finding, {}).values():
+                v[0] *= self.DECAY
+                v[1] *= self.DECAY
         st = self.lessons.setdefault(finding, {}).setdefault(action, [0, 0])
         st[0] += int(success)
         st[1] += 1
@@ -225,4 +231,60 @@ class Cognitive(DiagnoseLearn):
         return dict(self.p), [(action, c)]
 
 
-AGENTS = {"majority": Majority, "bayes_fixed": BayesFixed, "diagnose_learn": DiagnoseLearn, "cognitive": Cognitive}
+class CognitiveRecency(Cognitive):
+    """Cognitive with recency weighting: each new outcome for a finding fades the older ones
+    (counts multiplied by DECAY), so a lesson the world has stopped honouring is unlearned in a
+    few failures instead of as many failures as it once had successes."""
+    name = "cognitive_recency"
+    DECAY = 0.7
+
+
+class CognitiveSurprise(Cognitive):
+    """Cognitive that forgets only when surprised. Counts are kept in full while the world
+    behaves; when a fix the agent was confident in (posterior mean >= 0.75 over >= 4 tries)
+    fails SURPRISE_LIMIT times in a row for the same finding, that finding's history is
+    shrunk to SHRINK of its weight, so alternatives get tried. Designed after the recency
+    trial showed a steady cost in stable worlds (docs/halfspace/STUDIO_WORLD.md)."""
+    name = "cognitive_surprise"
+    SURPRISE_LIMIT, SHRINK = 2, 0.25
+
+    def __init__(self, memory=None):
+        super().__init__(memory)
+        self.surprise: Dict[str, int] = dict((memory or {}).get("surprise", {}))
+
+    def export_memory(self) -> dict:
+        return {**super().export_memory(), "surprise": self.surprise}
+
+    def record(self, finding, action, success):
+        st = self.lessons.get(finding, {}).get(action, [0, 0])
+        confident = st[1] >= 4 and (st[0] + 1) / (st[1] + 2) >= 0.75
+        super().record(finding, action, success)
+        if success:
+            self.surprise[finding] = 0
+        elif confident:
+            self.surprise[finding] = self.surprise.get(finding, 0) + 1
+            if self.surprise[finding] >= self.SURPRISE_LIMIT:
+                self.on_surprise(finding, action)
+                self.surprise[finding] = 0
+
+    def on_surprise(self, finding, action):
+        # v1: shrink the whole history. Keeps each action's success RATIO, so the stale fix still
+        # outranks untried ones and takes ~3 more failures to drop (found by a unit test).
+        for v in self.lessons[finding].values():
+            v[0] *= self.SHRINK
+            v[1] *= self.SHRINK
+
+
+class CognitiveSurpriseReset(CognitiveSurprise):
+    """v2: on surprise the failing fix keeps only its recent failures (its old successes are
+    evidence about a world that no longer exists); other actions' histories are shrunk."""
+    name = "cognitive_surprise_reset"
+
+    def on_surprise(self, finding, action):
+        super().on_surprise(finding, action)
+        self.lessons[finding][action] = [0, self.SURPRISE_LIMIT]
+
+
+AGENTS = {"majority": Majority, "bayes_fixed": BayesFixed, "diagnose_learn": DiagnoseLearn, "cognitive": Cognitive,
+          "cognitive_recency": CognitiveRecency,
+          "cognitive_surprise": CognitiveSurprise, "cognitive_surprise_reset": CognitiveSurpriseReset}

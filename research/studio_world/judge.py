@@ -84,7 +84,6 @@ class Scorecard:
 
 
 FIX_ACTIONS = ("restart", "rollback", "clear_disk", "repair_config")
-FIXES = {"crash": "restart", "bad_update": "rollback", "disk_full": "clear_disk", "flapping": "repair_config"}
 
 
 def score_step(card: Scorecard, world: World, ideal: Dict[str, float], beliefs: Dict[str, float],
@@ -103,7 +102,7 @@ def score_step(card: Scorecard, world: World, ideal: Dict[str, float], beliefs: 
             f = world.own_fault(c)
             if world.state(c) == UP:
                 card.fix_on_up += 1
-            elif f is None or FIXES.get(f.kind) != action:
+            elif f is None or world.fixes.get(f.kind) != action:
                 card.fix_wrong_kind += 1
                 if f is not None and revealed.get(c) == f.kind:
                     card.repeat_mistakes += 1

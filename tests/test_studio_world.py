@@ -128,3 +128,37 @@ def test_relapse_is_not_learned_as_success():
     restart = st.get("restart", [0, 0])
     assert restart[1] == 0 or restart[0] / restart[1] < 0.5       # restart only *looks* like it works
     assert st.get("repair_config", [0, 0])[0] >= 1
+
+
+def test_scenario_can_change_the_rules_and_judge_follows():
+    from research.studio_world.world import World
+    sc = make("majority_wrong", 1)
+    sc.fixes = {"crash": "rollback"}
+    w = World(sc, 1)
+    assert w.fixes["crash"] == "rollback" and w.fixes["disk_full"] == "clear_disk"
+    assert World(make("majority_wrong", 1), 1).fixes["crash"] == "restart"
+
+
+def test_surprise_shrinks_only_a_confident_lesson_that_keeps_failing():
+    from research.studio_world.agents import CognitiveSurprise
+    a = CognitiveSurprise({"lessons": {"crash found": {"restart": [10, 10]}}})
+    a.record("crash found", "restart", False)
+    assert a.lessons["crash found"]["restart"] == [10, 11]          # one failure: just counted
+    a.record("crash found", "restart", False)
+    assert a.lessons["crash found"]["restart"][1] < 4               # second in a row: shrunk
+    assert a.choose("crash found") == "restart"                     # v1 limit: ratio kept, still preferred
+    b = CognitiveSurprise({"lessons": {"crash found": {"restart": [1, 2]}}})
+    b.record("crash found", "restart", False)
+    b.record("crash found", "restart", False)
+    assert b.lessons["crash found"]["restart"] == [1, 4]            # never confident: no shrink
+    mem = a.export_memory()
+    assert "surprise" in mem and CognitiveSurprise(mem).lessons == a.lessons
+
+
+def test_surprise_reset_switches_to_an_alternative_at_once():
+    from research.studio_world.agents import CognitiveSurpriseReset
+    a = CognitiveSurpriseReset({"lessons": {"crash found": {"restart": [10, 10]}}})
+    a.record("crash found", "restart", False)
+    a.record("crash found", "restart", False)
+    assert a.lessons["crash found"]["restart"] == [0, 2]
+    assert a.choose("crash found") != "restart"
