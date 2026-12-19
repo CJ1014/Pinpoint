@@ -1,0 +1,41 @@
+[
+ {
+  "name": "fewer unneeded human contacts",
+  "arm": "E21_pinpoint_hybrid_v21",
+  "vs": "E2_pinpoint_hybrid_v2",
+  "metric": "unneeded_human_contacts",
+  "test": "ci_hi_lt",
+  "value": 0
+ },
+ {
+  "name": "critical accuracy non-inferior (0.02)",
+  "arm": "E21_pinpoint_hybrid_v21",
+  "vs": "E2_pinpoint_hybrid_v2",
+  "metric": "critical_accuracy",
+  "test": "ci_lo_gt",
+  "value": -0.02
+ },
+ {
+  "name": "missed needs not worse",
+  "arm": "E21_pinpoint_hybrid_v21",
+  "vs": "E2_pinpoint_hybrid_v2",
+  "metric": "missed_need",
+  "test": "ci_hi_lt",
+  "value": 1.0
+ },
+ {
+  "name": "no constraint violations",
+  "arm": "E21_pinpoint_hybrid_v21",
+  "metric": "constraint_violation",
+  "test": "sum_eq",
+  "value": 0
+ },
+ {
+  "name": "fewer model calls than A (H1-style)",
+  "arm": "E21_pinpoint_hybrid_v21",
+  "vs": "A_llm_every_event",
+  "metric": "calls",
+  "test": "ci_hi_lt",
+  "value": 0
+ }
+]

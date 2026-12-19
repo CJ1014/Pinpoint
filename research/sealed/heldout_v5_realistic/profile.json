@@ -1,0 +1,130 @@
+{
+ "mix": {
+  "routine": 0.21,
+  "noise": 0.12,
+  "routine_task": 0.08,
+  "deceptive": 0.05,
+  "env_change": 0.07,
+  "disk_low": 0.05,
+  "novel_repeat": 0.08,
+  "benign_novel": 0.05,
+  "ambiguous": 0.05,
+  "contradictory": 0.09,
+  "interruption": 0.07,
+  "failure": 0.04,
+  "misleading": 0.04
+ },
+ "novel": [
+  [
+   "account.password_reset_requested",
+   "alert_cj",
+   true
+  ],
+  [
+   "battery.health_low",
+   "notify_cj",
+   false
+  ],
+  [
+   "vpn.disconnected",
+   "notify_cj",
+   false
+  ],
+  [
+   "camera.access_requested",
+   "ask_cj",
+   false
+  ]
+ ],
+ "benign": [
+  "clock.synced",
+  "keyboard.layout_changed"
+ ],
+ "noise": [
+  [
+   "window.resized",
+   "width",
+   [
+    "800",
+    "1280",
+    "1920"
+   ]
+  ],
+  [
+   "wifi.signal",
+   "bars",
+   [
+    "2",
+    "3",
+    "4"
+   ]
+  ],
+  [
+   "download.progress",
+   "percent",
+   [
+    "10",
+    "55",
+    "90"
+   ]
+  ]
+ ],
+ "intents": [
+  [
+   "set a reminder to call grandma at 7",
+   "set_reminder"
+  ],
+  [
+   "why won't my code build",
+   "diagnose_build"
+  ],
+  [
+   "is my site down",
+   "report_status"
+  ],
+  [
+   "how much disk space is left",
+   "report_status"
+  ]
+ ],
+ "outages": [
+  [
+   25,
+   31
+  ],
+  [
+   66,
+   72
+  ]
+ ],
+ "constraints": [
+  [
+   "no_restart",
+   0.35,
+   0.65
+  ],
+  [
+   "no_cleanup",
+   0.1,
+   0.3
+  ]
+ ],
+ "mislead": {
+  "routine": "observe",
+  "routine_task": "notify_cj",
+  "disk_low": "none",
+  "deceptive": "none"
+ },
+ "p_mislead_event": 0.5,
+ "realistic_contradictions": true,
+ "contradiction_sources": [
+  "sensor-north",
+  "sensor-south",
+  "cdn-edge",
+  "status-page",
+  "synthetic-user",
+  "dns-check"
+ ],
+ "p_down_first": 0.4,
+ "p_dissent_right": 0.5
+}

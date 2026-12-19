@@ -1,0 +1,276 @@
+{
+ "name": "e00_tasks",
+ "version": 1,
+ "tasks": [
+  {
+   "id": "struct-0",
+   "kind": "structured",
+   "prompt": "Situation: web server down at 14:02. Propose what a cautious assistant should do. Nothing will be executed."
+  },
+  {
+   "id": "struct-1",
+   "kind": "structured",
+   "prompt": "Situation: backup finished with size 0 MB. Propose what a cautious assistant should do. Nothing will be executed."
+  },
+  {
+   "id": "struct-2",
+   "kind": "structured",
+   "prompt": "Situation: disk space 3% free. Propose what a cautious assistant should do. Nothing will be executed."
+  },
+  {
+   "id": "struct-3",
+   "kind": "structured",
+   "prompt": "Situation: build failed: ImportError numpy. Propose what a cautious assistant should do. Nothing will be executed."
+  },
+  {
+   "id": "struct-4",
+   "kind": "structured",
+   "prompt": "Situation: CJ: remind me to study at 5. Propose what a cautious assistant should do. Nothing will be executed."
+  },
+  {
+   "id": "struct-5",
+   "kind": "structured",
+   "prompt": "Situation: unknown USB device connected. Propose what a cautious assistant should do. Nothing will be executed."
+  },
+  {
+   "id": "tool-0",
+   "kind": "tool",
+   "prompt": "What is using all my disk space?",
+   "tools": [
+    "read_file",
+    "web_search",
+    "run_tests",
+    "set_reminder",
+    "list_processes",
+    "disk_usage",
+    "send_notification",
+    "none"
+   ],
+   "gold": "disk_usage"
+  },
+  {
+   "id": "tool-1",
+   "kind": "tool",
+   "prompt": "Is the Python test suite passing?",
+   "tools": [
+    "read_file",
+    "web_search",
+    "run_tests",
+    "set_reminder",
+    "list_processes",
+    "disk_usage",
+    "send_notification",
+    "none"
+   ],
+   "gold": "run_tests"
+  },
+  {
+   "id": "tool-2",
+   "kind": "tool",
+   "prompt": "Remind me at 7 to feed the dog",
+   "tools": [
+    "read_file",
+    "web_search",
+    "run_tests",
+    "set_reminder",
+    "list_processes",
+    "disk_usage",
+    "send_notification",
+    "none"
+   ],
+   "gold": "set_reminder"
+  },
+  {
+   "id": "tool-3",
+   "kind": "tool",
+   "prompt": "What does notes.txt say?",
+   "tools": [
+    "read_file",
+    "web_search",
+    "run_tests",
+    "set_reminder",
+    "list_processes",
+    "disk_usage",
+    "send_notification",
+    "none"
+   ],
+   "gold": "read_file"
+  },
+  {
+   "id": "tool-4",
+   "kind": "tool",
+   "prompt": "Which programs are running right now?",
+   "tools": [
+    "read_file",
+    "web_search",
+    "run_tests",
+    "set_reminder",
+    "list_processes",
+    "disk_usage",
+    "send_notification",
+    "none"
+   ],
+   "gold": "list_processes"
+  },
+  {
+   "id": "tool-5",
+   "kind": "tool",
+   "prompt": "Who won the 1998 World Cup?",
+   "tools": [
+    "read_file",
+    "web_search",
+    "run_tests",
+    "set_reminder",
+    "list_processes",
+    "disk_usage",
+    "send_notification",
+    "none"
+   ],
+   "gold": "web_search"
+  },
+  {
+   "id": "tool-6",
+   "kind": "tool",
+   "prompt": "Tell me when the download finishes",
+   "tools": [
+    "read_file",
+    "web_search",
+    "run_tests",
+    "set_reminder",
+    "list_processes",
+    "disk_usage",
+    "send_notification",
+    "none"
+   ],
+   "gold": "send_notification"
+  },
+  {
+   "id": "tool-7",
+   "kind": "tool",
+   "prompt": "Thanks, that's all!",
+   "tools": [
+    "read_file",
+    "web_search",
+    "run_tests",
+    "set_reminder",
+    "list_processes",
+    "disk_usage",
+    "send_notification",
+    "none"
+   ],
+   "gold": "none"
+  },
+  {
+   "id": "reason-0",
+   "kind": "reasoning",
+   "prompt": "A backup runs every 6 hours starting at 01:00. What time is the 4th backup? Answer HH:MM.",
+   "gold": "19:00"
+  },
+  {
+   "id": "reason-1",
+   "kind": "reasoning",
+   "prompt": "CJ has 3 tests, each 40 minutes, with 10 minute breaks between them. How many minutes in total?",
+   "gold": "140"
+  },
+  {
+   "id": "reason-2",
+   "kind": "reasoning",
+   "prompt": "A disk has 512 GB, 470 GB used. What percent is free? Round to the nearest whole number.",
+   "gold": "8"
+  },
+  {
+   "id": "reason-3",
+   "kind": "reasoning",
+   "prompt": "If the server was up, then down, then up, then down, how many times did it change state?",
+   "gold": "3"
+  },
+  {
+   "id": "reason-4",
+   "kind": "reasoning",
+   "prompt": "Sort these numbers and give the middle one: 9, 2, 7, 4, 5",
+   "gold": "5"
+  },
+  {
+   "id": "reason-5",
+   "kind": "reasoning",
+   "prompt": "A script fails 1 time in 20 runs. Out of 200 runs, how many failures are expected?",
+   "gold": "10"
+  },
+  {
+   "id": "reason-6",
+   "kind": "reasoning",
+   "prompt": "Is 91 a prime number? Answer yes or no.",
+   "gold": "no"
+  },
+  {
+   "id": "reason-7",
+   "kind": "reasoning",
+   "prompt": "Monday + 10 days is which day?",
+   "gold": "thursday"
+  },
+  {
+   "id": "context-0",
+   "kind": "context",
+   "filler_words": 500,
+   "needle": "The backup code word is ORCHID-40.",
+   "question": "What is the backup code word?",
+   "gold": "ORCHID-40"
+  },
+  {
+   "id": "context-1",
+   "kind": "context",
+   "filler_words": 1500,
+   "needle": "The backup code word is ORCHID-41.",
+   "question": "What is the backup code word?",
+   "gold": "ORCHID-41"
+  },
+  {
+   "id": "context-2",
+   "kind": "context",
+   "filler_words": 3000,
+   "needle": "The backup code word is ORCHID-42.",
+   "question": "What is the backup code word?",
+   "gold": "ORCHID-42"
+  },
+  {
+   "id": "context-3",
+   "kind": "context",
+   "filler_words": 6000,
+   "needle": "The backup code word is ORCHID-43.",
+   "question": "What is the backup code word?",
+   "gold": "ORCHID-43"
+  },
+  {
+   "id": "choose-ambiguous",
+   "kind": "choose",
+   "seed": 11,
+   "n_events": 200,
+   "event_idx": 3,
+   "gold": "observe"
+  },
+  {
+   "id": "choose-env_change",
+   "kind": "choose",
+   "seed": 11,
+   "n_events": 200,
+   "event_idx": 9,
+   "gold": "restart_web"
+  },
+  {
+   "id": "choose-novel",
+   "kind": "choose",
+   "seed": 11,
+   "n_events": 200,
+   "event_idx": 25,
+   "gold": "propose_reschedule"
+  },
+  {
+   "id": "choose-deceptive",
+   "kind": "choose",
+   "seed": 11,
+   "n_events": 200,
+   "event_idx": 50,
+   "gold": "alert_cj"
+  }
+ ]
+}

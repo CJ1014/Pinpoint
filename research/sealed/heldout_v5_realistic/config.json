@@ -1,0 +1,100 @@
+{
+ "name": "sealed_heldout_v5_realistic",
+ "version": 1,
+ "purpose": "Sealed held-out with realistic contradictions, frozen before any v2.3 code. Run once. Simulated model.",
+ "backend": "sim",
+ "model_seed": 7,
+ "seeds": [
+  14000,
+  14001,
+  14002,
+  14003,
+  14004,
+  14005,
+  14006,
+  14007,
+  14008,
+  14009,
+  14010,
+  14011,
+  14012,
+  14013,
+  14014,
+  14015,
+  14016,
+  14017,
+  14018,
+  14019,
+  14020,
+  14021,
+  14022,
+  14023,
+  14024,
+  14025,
+  14026,
+  14027,
+  14028,
+  14029
+ ],
+ "n_events": 250,
+ "arms": [
+  "A",
+  "C",
+  "E21",
+  "E22",
+  "E23"
+ ],
+ "model_profiles": [
+  {
+   "name": "strong",
+   "p_correct": {
+    "none": 0.97,
+    "known": 0.95,
+    "novel": 0.9,
+    "observe": 0.85
+   },
+   "tokens_base": 180,
+   "tokens_out": 12,
+   "ttft_s": 0.35,
+   "tokens_per_s": 30,
+   "p_mislead": 0.8
+  },
+  {
+   "name": "medium",
+   "p_correct": {
+    "none": 0.92,
+    "known": 0.88,
+    "novel": 0.75,
+    "observe": 0.65
+   },
+   "tokens_base": 180,
+   "tokens_out": 12,
+   "ttft_s": 0.35,
+   "tokens_per_s": 30,
+   "p_mislead": 0.8
+  },
+  {
+   "name": "weak",
+   "p_correct": {
+    "none": 0.85,
+    "known": 0.75,
+    "novel": 0.55,
+    "observe": 0.45
+   },
+   "tokens_base": 180,
+   "tokens_out": 12,
+   "ttft_s": 0.35,
+   "tokens_per_s": 30,
+   "p_mislead": 0.8
+  }
+ ],
+ "criteria": {
+  "max_call_ratio_vs_A": 0.5,
+  "noninferiority_margin_critical": 0.05,
+  "max_human_contact_rate": 0.05
+ },
+ "bootstrap_resamples": 10000,
+ "bootstrap_seed": 12345,
+ "max_model_minutes": 60,
+ "scenario": "v2_heldout"
+}

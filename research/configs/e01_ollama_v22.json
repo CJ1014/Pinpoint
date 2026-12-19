@@ -1,0 +1,33 @@
+{
+  "name": "e01_ollama_v22",
+  "version": 1,
+  "purpose": "Real local model: kernel v1, v2, v2.1, v2.2 and baselines on the v2 held-out distribution (5 seeds). Run only with budget left inside the approved session.",
+  "backend": "ollama",
+  "ollama_url": "http://127.0.0.1:11434",
+  "scenario": "v2_heldout",
+  "seeds": [
+    5000,
+    5001,
+    5002,
+    5003,
+    5004
+  ],
+  "n_events": 200,
+  "arms": [
+    "A",
+    "C",
+    "E",
+    "E2",
+    "E21",
+    "E22"
+  ],
+  "criteria": {
+    "max_call_ratio_vs_A": 0.5,
+    "noninferiority_margin_critical": 0.05,
+    "max_human_contact_rate": 0.05
+  },
+  "bootstrap_resamples": 10000,
+  "bootstrap_seed": 12345,
+  "max_model_minutes": 20,
+  "max_gpu_temp_c": 83
+}

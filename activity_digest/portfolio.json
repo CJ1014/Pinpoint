@@ -1,0 +1,194 @@
+[
+ {
+  "slug": "studio",
+  "name": "Studio-wide",
+  "division": "software_infrastructure",
+  "kind": "initiative",
+  "repo": null,
+  "state": "active"
+ },
+ {
+  "slug": "pinpoint",
+  "name": "PinPoint",
+  "division": "ai_research",
+  "kind": "repository",
+  "repo": "CJ1014/Pinpoint",
+  "state": "active"
+ },
+ {
+  "slug": "sentinel",
+  "name": "Sentinel",
+  "division": "ai_research",
+  "kind": "initiative",
+  "repo": "CJ1014/Pinpoint",
+  "state": "active"
+ },
+ {
+  "slug": "phoenix",
+  "name": "Phoenix",
+  "division": "ai_research",
+  "kind": "initiative",
+  "repo": "CJ1014/Pinpoint",
+  "state": "active"
+ },
+ {
+  "slug": "evolution",
+  "name": "Evolution",
+  "division": "ai_research",
+  "kind": "initiative",
+  "repo": "CJ1014/Pinpoint",
+  "state": "active"
+ },
+ {
+  "slug": "halfspace-command-center",
+  "name": "Halfspace Command Center",
+  "division": "business",
+  "kind": "repository",
+  "repo": "CJ1014/Halfspace-Command-Center",
+  "state": "active"
+ },
+ {
+  "slug": "halfspace-website",
+  "name": "Halfspace Website",
+  "division": "business",
+  "kind": "repository",
+  "repo": "CJ1014/Halfspace-Website",
+  "state": "active"
+ },
+ {
+  "slug": "hyperspatial",
+  "name": "Hyperspatial",
+  "division": "experimental",
+  "kind": "repository",
+  "repo": "CJ1014/Hyperspatial",
+  "state": "active"
+ },
+ {
+  "slug": "wildlines",
+  "name": "WILDLINES",
+  "division": "games",
+  "kind": "repository",
+  "repo": "CJ1014/Wildlines",
+  "state": "active"
+ },
+ {
+  "slug": "threshold",
+  "name": "THRESHOLD",
+  "division": "games",
+  "kind": "repository",
+  "repo": "CJ1014/THRESHOLD",
+  "state": "active"
+ },
+ {
+  "slug": "sovereign",
+  "name": "SOVEREIGN",
+  "division": "games",
+  "kind": "repository",
+  "repo": "CJ1014/SOVEREIGN",
+  "state": "active"
+ },
+ {
+  "slug": "stellar-engineering",
+  "name": "Stellar Engineering",
+  "division": "games",
+  "kind": "repository",
+  "repo": "CJ1014/Stellar-Engineering",
+  "state": "active"
+ },
+ {
+  "slug": "everfest",
+  "name": "EverFest",
+  "division": "games",
+  "kind": "repository",
+  "repo": "CJ1014/Everfest",
+  "state": "released"
+ },
+ {
+  "slug": "mc-baseball",
+  "name": "MC Baseball",
+  "division": "games",
+  "kind": "repository",
+  "repo": "CJ1014/Mc-Baseball",
+  "state": "active"
+ },
+ {
+  "slug": "way-through",
+  "name": "One Shot (Way-Through)",
+  "division": "games",
+  "kind": "repository",
+  "repo": "CJ1014/Way-Through",
+  "state": "active"
+ },
+ {
+  "slug": "allcreatestufandthings",
+  "name": "All Create Stuf and Things",
+  "division": "games",
+  "kind": "repository",
+  "repo": "CJ1014/AllCreateStufAndThings",
+  "state": "archived"
+ },
+ {
+  "slug": "streetbound",
+  "name": "Streetbound",
+  "division": "unassigned",
+  "kind": "repository",
+  "repo": "CJ1014/streetbound",
+  "state": "placeholder"
+ },
+ {
+  "slug": "oddframe-production",
+  "name": "OddFrame Production",
+  "division": "creative",
+  "kind": "repository",
+  "repo": "CJ1014/OddFrame-Production",
+  "state": "active"
+ },
+ {
+  "slug": "elsewhere",
+  "name": "ELSEWHERE",
+  "division": "unassigned",
+  "kind": "concept",
+  "repo": null,
+  "state": "concept"
+ },
+ {
+  "slug": "alexandria",
+  "name": "Alexandria",
+  "division": "unassigned",
+  "kind": "concept",
+  "repo": null,
+  "state": "concept"
+ },
+ {
+  "slug": "soma",
+  "name": "Soma",
+  "division": "unassigned",
+  "kind": "concept",
+  "repo": null,
+  "state": "concept"
+ },
+ {
+  "slug": "oneiric",
+  "name": "Oneiric",
+  "division": "unassigned",
+  "kind": "concept",
+  "repo": null,
+  "state": "concept"
+ },
+ {
+  "slug": "synapse",
+  "name": "Synapse",
+  "division": "unassigned",
+  "kind": "concept",
+  "repo": null,
+  "state": "concept"
+ },
+ {
+  "slug": "lifeline",
+  "name": "Lifeline",
+  "division": "unassigned",
+  "kind": "concept",
+  "repo": null,
+  "state": "concept"
+ }
+]

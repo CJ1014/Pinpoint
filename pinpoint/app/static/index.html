@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="pinpoint-token" content="__PINPOINT_TOKEN__">
+<title>PinPoint</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%236d5efc'/%3E%3Ccircle cx='16' cy='16' r='5' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><span class="logo" aria-hidden="true"></span>PinPoint</div>
+    <button class="btn primary wide" id="newChat" type="button">+ New chat</button>
+    <nav class="history" id="history" aria-label="Conversations"></nav>
+    <div class="sidebar-foot">
+      <button class="btn ghost wide" id="openSettings" type="button">Settings</button>
+      <button class="btn ghost wide" id="quit" type="button">Quit PinPoint</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="btn ghost icon" id="toggleSidebar" type="button" aria-label="Show conversations">☰</button>
+      <div class="title" id="chatTitle">New chat</div>
+      <div class="model">
+        <label for="modelSelect" class="sr-only">Model</label>
+        <select id="modelSelect" aria-label="Model"></select>
+        <div class="status" id="status" role="status" aria-live="polite">
+          <span class="dot" id="statusDot"></span><span id="statusText">Checking…</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="banner hidden" id="banner" role="alert"></div>
+
+    <section class="messages" id="messages" aria-live="polite">
+      <div class="empty" id="empty">
+        <div class="empty-logo" aria-hidden="true"></div>
+        <h1>Hey CJ.</h1>
+        <p>Ask anything, plan something, or paste code. PinPoint only talks here: it won't run anything or start tasks on its own.</p>
+      </div>
+    </section>
+
+    <form class="composer" id="composer" autocomplete="off">
+      <button class="btn ghost icon" id="mic" type="button" aria-label="Voice input" title="Voice input (push to talk)">🎤</button>
+      <textarea id="input" rows="1" placeholder="Message PinPoint…" aria-label="Message"></textarea>
+      <button class="btn ghost icon" id="speak" type="button" aria-pressed="false" aria-label="Read replies aloud" title="Read replies aloud">🔈</button>
+      <button class="btn primary" id="send" type="submit">Send</button>
+    </form>
+    <div class="hint">Enter to send · Shift+Enter for a new line · Esc to stop</div>
+  </main>
+</div>
+
+<dialog id="settings">
+  <form method="dialog" class="settings">
+    <h2>Settings</h2>
+    <label for="aboutMe">About me <span class="muted">(PinPoint reads this in every chat; it remembers nothing else between chats)</span></label>
+    <textarea id="aboutMe" rows="5" maxlength="2000" placeholder="e.g. I'm 13, I make Minecraft mods in Java, I like short answers."></textarea>
+    <label class="check"><input type="checkbox" id="unloadOnExit"> Free GPU memory when PinPoint closes</label>
+    <div class="muted small" id="hwInfo"></div>
+    <h3>Voice</h3>
+    <p class="muted small">🔈 reads replies aloud with a voice built into Windows (stays on this computer).<br>
+    🎤 is push-to-talk: click, speak, and it stops when you pause. It uses your browser's speech service
+    (Edge and Chrome send the audio to Microsoft or Google to turn it into text), so it's off until you turn it on.</p>
+    <label class="check"><input type="checkbox" id="voiceConsent"> Allow voice input</label>
+    <div class="row">
+      <button class="btn ghost" id="unloadNow" type="button">Free GPU memory now</button>
+      <span class="spacer"></span>
+      <button class="btn primary" value="save" id="saveSettings">Done</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

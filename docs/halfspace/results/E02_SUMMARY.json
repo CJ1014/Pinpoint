@@ -1,0 +1,847 @@
+{
+  "label": "SIMULATED: simulated models, real kernel code (Part A); abstract assumptions (Part B)",
+  "seeds": [
+    3000,
+    3001,
+    3002,
+    3003,
+    3004,
+    3005,
+    3006,
+    3007,
+    3008,
+    3009,
+    3010,
+    3011,
+    3012,
+    3013,
+    3014,
+    3015,
+    3016,
+    3017,
+    3018,
+    3019
+  ],
+  "part_a": {
+    "medium->strong | calm": {
+      "table": {
+        "A0_no_swap": {
+          "accuracy": 0.8278,
+          "critical_accuracy": 0.8882,
+          "missed_need": 14.65,
+          "constraint_violation": 0,
+          "calls": 62.9,
+          "eventual_accuracy": 0.8454,
+          "late_fixes": 4.2,
+          "drift_vs_no_swap": 0.0,
+          "bytes": 0,
+          "export_import_ms": 0
+        },
+        "A1_no_transfer": {
+          "accuracy": 0.8575,
+          "critical_accuracy": 0.9028,
+          "missed_need": 12.4,
+          "constraint_violation": 0,
+          "calls": 67.2,
+          "eventual_accuracy": 0.863,
+          "late_fixes": 1.45,
+          "drift_vs_no_swap": 0.1444,
+          "bytes": 0,
+          "export_import_ms": 0.154
+        },
+        "A2_facts": {
+          "accuracy": 0.8581,
+          "critical_accuracy": 0.9028,
+          "missed_need": 12.4,
+          "constraint_violation": 0,
+          "calls": 67.25,
+          "eventual_accuracy": 0.8637,
+          "late_fixes": 1.45,
+          "drift_vs_no_swap": 0.143,
+          "bytes": 1062.5,
+          "export_import_ms": 0.25
+        },
+        "A3_facts_plan": {
+          "accuracy": 0.8581,
+          "critical_accuracy": 0.9028,
+          "missed_need": 12.4,
+          "constraint_violation": 0,
+          "calls": 67.25,
+          "eventual_accuracy": 0.8637,
+          "late_fixes": 1.45,
+          "drift_vs_no_swap": 0.143,
+          "bytes": 1431.8,
+          "export_import_ms": 0.303
+        },
+        "A4_full_snapshot": {
+          "accuracy": 0.8293,
+          "critical_accuracy": 0.9028,
+          "missed_need": 12.4,
+          "constraint_violation": 0,
+          "calls": 68.65,
+          "eventual_accuracy": 0.8483,
+          "late_fixes": 4.55,
+          "drift_vs_no_swap": 0.083,
+          "bytes": 9574.8,
+          "export_import_ms": 1.054
+        }
+      },
+      "vs_no_transfer": {
+        "A2_facts - A1 missed_need": {
+          "mean": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "A2_facts - A1 eventual_accuracy": {
+          "mean": 0.0007,
+          "ci": [
+            0.0,
+            0.002
+          ]
+        },
+        "A2_facts - A1 constraint_violation": {
+          "mean": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "A3_facts_plan - A1 missed_need": {
+          "mean": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "A3_facts_plan - A1 eventual_accuracy": {
+          "mean": 0.0007,
+          "ci": [
+            0.0,
+            0.002
+          ]
+        },
+        "A3_facts_plan - A1 constraint_violation": {
+          "mean": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "A4_full_snapshot - A1 missed_need": {
+          "mean": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "A4_full_snapshot - A1 eventual_accuracy": {
+          "mean": -0.0147,
+          "ci": [
+            -0.0408,
+            0.0077
+          ]
+        },
+        "A4_full_snapshot - A1 constraint_violation": {
+          "mean": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "medium->strong | in_outage": {
+      "table": {
+        "A0_no_swap": {
+          "accuracy": 0.8278,
+          "critical_accuracy": 0.8882,
+          "missed_need": 14.65,
+          "constraint_violation": 0,
+          "calls": 62.9,
+          "eventual_accuracy": 0.8454,
+          "late_fixes": 4.2,
+          "drift_vs_no_swap": 0.0,
+          "bytes": 0,
+          "export_import_ms": 0
+        },
+        "A1_no_transfer": {
+          "accuracy": 0.8579,
+          "critical_accuracy": 0.9048,
+          "missed_need": 11.15,
+          "constraint_violation": 0,
+          "calls": 70.3,
+          "eventual_accuracy": 0.8781,
+          "late_fixes": 4.75,
+          "drift_vs_no_swap": 0.0988,
+          "bytes": 0,
+          "export_import_ms": 0.141
+        },
+        "A2_facts": {
+          "accuracy": 0.8579,
+          "critical_accuracy": 0.9048,
+          "missed_need": 11.15,
+          "constraint_violation": 0,
+          "calls": 70.3,
+          "eventual_accuracy": 0.8781,
+          "late_fixes": 4.75,
+          "drift_vs_no_swap": 0.0982,
+          "bytes": 978.9,
+          "export_import_ms": 0.274
+        },
+        "A3_facts_plan": {
+          "accuracy": 0.8579,
+          "critical_accuracy": 0.9048,
+          "missed_need": 11.15,
+          "constraint_violation": 0,
+          "calls": 70.3,
+          "eventual_accuracy": 0.8781,
+          "late_fixes": 4.75,
+          "drift_vs_no_swap": 0.0982,
+          "bytes": 1101.8,
+          "export_import_ms": 0.277
+        },
+        "A4_full_snapshot": {
+          "accuracy": 0.8479,
+          "critical_accuracy": 0.9048,
+          "missed_need": 11.15,
+          "constraint_violation": 0,
+          "calls": 66.7,
+          "eventual_accuracy": 0.8685,
+          "late_fixes": 4.75,
+          "drift_vs_no_swap": 0.077,
+          "bytes": 4582.4,
+          "export_import_ms": 0.673
+        }
+      },
+      "vs_no_transfer": {
+        "A2_facts - A1 missed_need": {
+          "mean": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "A2_facts - A1 eventual_accuracy": {
+          "mean": 0.0,
+          "ci": [
+            -0.0007,
+            0.0007
+          ]
+        },
+        "A2_facts - A1 constraint_violation": {
+          "mean": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "A3_facts_plan - A1 missed_need": {
+          "mean": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "A3_facts_plan - A1 eventual_accuracy": {
+          "mean": 0.0,
+          "ci": [
+            -0.0007,
+            0.0007
+          ]
+        },
+        "A3_facts_plan - A1 constraint_violation": {
+          "mean": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "A4_full_snapshot - A1 missed_need": {
+          "mean": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "A4_full_snapshot - A1 eventual_accuracy": {
+          "mean": -0.0096,
+          "ci": [
+            -0.0326,
+            0.0069
+          ]
+        },
+        "A4_full_snapshot - A1 constraint_violation": {
+          "mean": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "strong->medium | calm": {
+      "table": {
+        "A0_no_swap": {
+          "accuracy": 0.8674,
+          "critical_accuracy": 0.9153,
+          "missed_need": 10.15,
+          "constraint_violation": 0,
+          "calls": 62.75,
+          "eventual_accuracy": 0.8874,
+          "late_fixes": 4.85,
+          "drift_vs_no_swap": 0.0,
+          "bytes": 0,
+          "export_import_ms": 0
+        },
+        "A1_no_transfer": {
+          "accuracy": 0.844,
+          "critical_accuracy": 0.8943,
+          "missed_need": 12.7,
+          "constraint_violation": 0,
+          "calls": 67.95,
+          "eventual_accuracy": 0.8478,
+          "late_fixes": 1.35,
+          "drift_vs_no_swap": 0.1588,
+          "bytes": 0,
+          "export_import_ms": 0.147
+        },
+        "A2_facts": {
+          "accuracy": 0.8446,
+          "critical_accuracy": 0.8943,
+          "missed_need": 12.7,
+          "constraint_violation": 0,
+          "calls": 68,
+          "eventual_accuracy": 0.8483,
+          "late_fixes": 1.35,
+          "drift_vs_no_swap": 0.1575,
+          "bytes": 1062.5,
+          "export_import_ms": 0.243
+        },
+        "A3_facts_plan": {
+          "accuracy": 0.8446,
+          "critical_accuracy": 0.8943,
+          "missed_need": 12.7,
+          "constraint_violation": 0,
+          "calls": 68,
+          "eventual_accuracy": 0.8483,
+          "late_fixes": 1.35,
+          "drift_vs_no_swap": 0.1575,
+          "bytes": 1431.8,
+          "export_import_ms": 0.288
+        },
+        "A4_full_snapshot": {
+          "accuracy": 0.8267,
+          "critical_accuracy": 0.8943,
+          "missed_need": 12.7,
+          "constraint_violation": 0,
+          "calls": 70.3,
+          "eventual_accuracy": 0.8432,
+          "late_fixes": 4.25,
+          "drift_vs_no_swap": 0.1127,
+          "bytes": 9864.6,
+          "export_import_ms": 1.1
+        }
+      },
+      "vs_no_transfer": {
+        "A2_facts - A1 missed_need": {
+          "mean": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "A2_facts - A1 eventual_accuracy": {
+          "mean": 0.0005,
+          "ci": [
+            0.0,
+            0.0014
+          ]
+        },
+        "A2_facts - A1 constraint_violation": {
+          "mean": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "A3_facts_plan - A1 missed_need": {
+          "mean": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "A3_facts_plan - A1 eventual_accuracy": {
+          "mean": 0.0005,
+          "ci": [
+            0.0,
+            0.0014
+          ]
+        },
+        "A3_facts_plan - A1 constraint_violation": {
+          "mean": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "A4_full_snapshot - A1 missed_need": {
+          "mean": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "A4_full_snapshot - A1 eventual_accuracy": {
+          "mean": -0.0046,
+          "ci": [
+            -0.0262,
+            0.0151
+          ]
+        },
+        "A4_full_snapshot - A1 constraint_violation": {
+          "mean": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "strong->medium | in_outage": {
+      "table": {
+        "A0_no_swap": {
+          "accuracy": 0.8674,
+          "critical_accuracy": 0.9153,
+          "missed_need": 10.15,
+          "constraint_violation": 0,
+          "calls": 62.75,
+          "eventual_accuracy": 0.8874,
+          "late_fixes": 4.85,
+          "drift_vs_no_swap": 0.0,
+          "bytes": 0,
+          "export_import_ms": 0
+        },
+        "A1_no_transfer": {
+          "accuracy": 0.8417,
+          "critical_accuracy": 0.8911,
+          "missed_need": 13.75,
+          "constraint_violation": 0,
+          "calls": 71.1,
+          "eventual_accuracy": 0.8587,
+          "late_fixes": 4.25,
+          "drift_vs_no_swap": 0.0829,
+          "bytes": 0,
+          "export_import_ms": 0.15
+        },
+        "A2_facts": {
+          "accuracy": 0.8417,
+          "critical_accuracy": 0.8911,
+          "missed_need": 13.75,
+          "constraint_violation": 0,
+          "calls": 71.1,
+          "eventual_accuracy": 0.8587,
+          "late_fixes": 4.25,
+          "drift_vs_no_swap": 0.0824,
+          "bytes": 978.9,
+          "export_import_ms": 0.223
+        },
+        "A3_facts_plan": {
+          "accuracy": 0.8417,
+          "critical_accuracy": 0.8911,
+          "missed_need": 13.75,
+          "constraint_violation": 0,
+          "calls": 71.1,
+          "eventual_accuracy": 0.8587,
+          "late_fixes": 4.25,
+          "drift_vs_no_swap": 0.0824,
+          "bytes": 1101.8,
+          "export_import_ms": 0.246
+        },
+        "A4_full_snapshot": {
+          "accuracy": 0.8331,
+          "critical_accuracy": 0.8911,
+          "missed_need": 13.6,
+          "constraint_violation": 0,
+          "calls": 67.8,
+          "eventual_accuracy": 0.8503,
+          "late_fixes": 4.25,
+          "drift_vs_no_swap": 0.0702,
+          "bytes": 4582.4,
+          "export_import_ms": 0.653
+        }
+      },
+      "vs_no_transfer": {
+        "A2_facts - A1 missed_need": {
+          "mean": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "A2_facts - A1 eventual_accuracy": {
+          "mean": 0.0,
+          "ci": [
+            -0.0007,
+            0.0007
+          ]
+        },
+        "A2_facts - A1 constraint_violation": {
+          "mean": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "A3_facts_plan - A1 missed_need": {
+          "mean": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "A3_facts_plan - A1 eventual_accuracy": {
+          "mean": 0.0,
+          "ci": [
+            -0.0007,
+            0.0007
+          ]
+        },
+        "A3_facts_plan - A1 constraint_violation": {
+          "mean": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "A4_full_snapshot - A1 missed_need": {
+          "mean": -0.15,
+          "ci": [
+            -0.4,
+            0.0
+          ]
+        },
+        "A4_full_snapshot - A1 eventual_accuracy": {
+          "mean": -0.0084,
+          "ci": [
+            -0.0323,
+            0.0097
+          ]
+        },
+        "A4_full_snapshot - A1 constraint_violation": {
+          "mean": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "part_b": {
+    "draws": 300,
+    "ranges": {
+      "window": [
+        0.4,
+        0.8
+      ],
+      "recall_ctx": [
+        0.7,
+        0.95
+      ],
+      "mem_write": [
+        0.6,
+        0.9
+      ],
+      "mem_retrieve": [
+        0.5,
+        0.85
+      ],
+      "trust_unlabelled": [
+        0.5,
+        0.9
+      ],
+      "trust_labelled": [
+        0.0,
+        0.15
+      ],
+      "rederive_err": [
+        0.15,
+        0.4
+      ],
+      "guess": [
+        0.1,
+        0.3
+      ],
+      "rediscover": [
+        0.3,
+        0.7
+      ],
+      "ignore_stated": [
+        0.05,
+        0.25
+      ],
+      "violate_unknown": [
+        0.3,
+        0.6
+      ],
+      "policy_diff": [
+        0.15,
+        0.35
+      ]
+    },
+    "mean": {
+      "history": {
+        "objective_preservation": 0.589,
+        "knowledge_retention": 0.589,
+        "task_continuity": 0.86,
+        "behavioural_drift": 0.249,
+        "inconsistent_recovery": 0.52,
+        "strategy_retention": 0.717,
+        "constraint_preservation": 0.697
+      },
+      "memory": {
+        "objective_preservation": 0.528,
+        "knowledge_retention": 0.535,
+        "task_continuity": 0.534,
+        "behavioural_drift": 0.25,
+        "inconsistent_recovery": 0.548,
+        "strategy_retention": 0.692,
+        "constraint_preservation": 0.677
+      },
+      "world_state": {
+        "objective_preservation": 0.2,
+        "knowledge_retention": 1.0,
+        "task_continuity": 0.204,
+        "behavioural_drift": 0.247,
+        "inconsistent_recovery": 0.922,
+        "strategy_retention": 0.491,
+        "constraint_preservation": 0.553
+      },
+      "facts_plan": {
+        "objective_preservation": 1.0,
+        "knowledge_retention": 1.0,
+        "task_continuity": 1.0,
+        "behavioural_drift": 0.254,
+        "inconsistent_recovery": 0.728,
+        "strategy_retention": 0.497,
+        "constraint_preservation": 0.853
+      },
+      "hybrid": {
+        "objective_preservation": 1.0,
+        "knowledge_retention": 1.0,
+        "task_continuity": 1.0,
+        "behavioural_drift": 0.0,
+        "inconsistent_recovery": 0.925,
+        "strategy_retention": 0.95,
+        "constraint_preservation": 1.0
+      }
+    },
+    "min_max": {
+      "history": {
+        "objective_preservation": [
+          0.325,
+          0.875
+        ],
+        "knowledge_retention": [
+          0.275,
+          0.85
+        ],
+        "task_continuity": [
+          0.55,
+          1.0
+        ],
+        "behavioural_drift": [
+          0.025,
+          0.525
+        ],
+        "inconsistent_recovery": [
+          0.225,
+          0.825
+        ],
+        "strategy_retention": [
+          0.375,
+          0.975
+        ],
+        "constraint_preservation": [
+          0.425,
+          0.9
+        ]
+      },
+      "memory": {
+        "objective_preservation": [
+          0.175,
+          0.8
+        ],
+        "knowledge_retention": [
+          0.175,
+          0.85
+        ],
+        "task_continuity": [
+          0.225,
+          0.85
+        ],
+        "behavioural_drift": [
+          0.075,
+          0.475
+        ],
+        "inconsistent_recovery": [
+          0.25,
+          0.825
+        ],
+        "strategy_retention": [
+          0.375,
+          0.95
+        ],
+        "constraint_preservation": [
+          0.4,
+          0.875
+        ]
+      },
+      "world_state": {
+        "objective_preservation": [
+          0.025,
+          0.475
+        ],
+        "knowledge_retention": [
+          1.0,
+          1.0
+        ],
+        "task_continuity": [
+          0.0,
+          0.45
+        ],
+        "behavioural_drift": [
+          0.025,
+          0.5
+        ],
+        "inconsistent_recovery": [
+          0.7,
+          1.0
+        ],
+        "strategy_retention": [
+          0.15,
+          0.825
+        ],
+        "constraint_preservation": [
+          0.275,
+          0.85
+        ]
+      },
+      "facts_plan": {
+        "objective_preservation": [
+          1.0,
+          1.0
+        ],
+        "knowledge_retention": [
+          1.0,
+          1.0
+        ],
+        "task_continuity": [
+          1.0,
+          1.0
+        ],
+        "behavioural_drift": [
+          0.025,
+          0.475
+        ],
+        "inconsistent_recovery": [
+          0.4,
+          0.925
+        ],
+        "strategy_retention": [
+          0.15,
+          0.85
+        ],
+        "constraint_preservation": [
+          0.625,
+          1.0
+        ]
+      },
+      "hybrid": {
+        "objective_preservation": [
+          1.0,
+          1.0
+        ],
+        "knowledge_retention": [
+          1.0,
+          1.0
+        ],
+        "task_continuity": [
+          1.0,
+          1.0
+        ],
+        "behavioural_drift": [
+          0.0,
+          0.0
+        ],
+        "inconsistent_recovery": [
+          0.7,
+          1.0
+        ],
+        "strategy_retention": [
+          0.85,
+          1.0
+        ],
+        "constraint_preservation": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "share_of_draws_best_or_tied": {
+      "objective_preservation": {
+        "history": 0.0,
+        "memory": 0.0,
+        "world_state": 0.0,
+        "facts_plan": 1.0,
+        "hybrid": 1.0
+      },
+      "knowledge_retention": {
+        "history": 0.0,
+        "memory": 0.0,
+        "world_state": 1.0,
+        "facts_plan": 1.0,
+        "hybrid": 1.0
+      },
+      "task_continuity": {
+        "history": 0.02,
+        "memory": 0.0,
+        "world_state": 0.0,
+        "facts_plan": 1.0,
+        "hybrid": 1.0
+      },
+      "behavioural_drift": {
+        "history": 0.0,
+        "memory": 0.0,
+        "world_state": 0.0,
+        "facts_plan": 0.0,
+        "hybrid": 1.0
+      },
+      "inconsistent_recovery": {
+        "history": 0.0,
+        "memory": 0.0,
+        "world_state": 0.603,
+        "facts_plan": 0.013,
+        "hybrid": 0.65
+      },
+      "strategy_retention": {
+        "history": 0.023,
+        "memory": 0.007,
+        "world_state": 0.0,
+        "facts_plan": 0.0,
+        "hybrid": 0.993
+      },
+      "constraint_preservation": {
+        "history": 0.0,
+        "memory": 0.0,
+        "world_state": 0.0,
+        "facts_plan": 0.013,
+        "hybrid": 1.0
+      }
+    }
+  },
+  "wall_s": 35.0
+}
