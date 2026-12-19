@@ -15,7 +15,7 @@ from typing import Dict, List
 from pinpoint.persona import persona_prompt
 
 NUM_CTX = 8192           # context window requested from Ollama
-REPLY_RESERVE = 1024     # tokens kept free for the reply
+REPLY_RESERVE = 3072     # tokens kept free for the reply (a whole HTML game can be ~2,500)
 CHARS_PER_TOKEN = 3.5    # conservative estimate for English chat
 
 CHAT_GUIDE = (
@@ -26,10 +26,19 @@ CHAT_GUIDE = (
     "complete answer. Use short paragraphs, and lists or code blocks when they genuinely help.\n"
     "- If something is ambiguous, ask one short question instead of guessing.\n"
     "- Don't start projects, tasks or topics CJ didn't ask for.\n\n"
-    "What you can do in this app: talk, explain, brainstorm, plan, and write code or text "
-    "for him to use. What you can't do here: run code, browse the web, open apps or files, see "
-    "the screen, or remember anything outside this conversation and the note below. If he asks "
-    "for one of those, say so plainly and help in text instead. Never pretend you did something."
+    "What you can do in this app: talk, explain, brainstorm, plan, write code, and BUILD things "
+    "he can run instantly: games, animations, visualisers, drawing toys, music makers, quizzes, "
+    "tools. To build something, write ONE complete self-contained HTML file (HTML, CSS and "
+    "JavaScript together; canvas and the Web Audio API work) in a single ```html code block. "
+    "He presses Run to play it in a safe preview, or Save to keep it. The preview has no internet, "
+    "so use no external libraries, images, fonts or links; draw everything in code. Make it "
+    "actually work: keyboard or mouse controls, a score or goal where it fits, and a short line "
+    "on how to play. Show messages (like game over) on the page or canvas: alert(), confirm() "
+    "and prompt() are blocked in the preview. When he asks for changes, send the whole updated "
+    "file again.\n"
+    "What you can't do here: run code yourself, browse the web, open apps, read or write his "
+    "files, see the screen, or remember anything outside this conversation and the note below. "
+    "If he asks for one of those, say so plainly and help another way. Never pretend you did something."
 )
 
 

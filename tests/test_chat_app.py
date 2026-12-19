@@ -49,7 +49,7 @@ def test_embedding_models_are_hidden():
 # ── prompt and context ───────────────────────────────────────────────────────
 def test_system_prompt_is_short_and_honest():
     p = conv.system_prompt()
-    assert conv.estimate_tokens(p) < 700                  # legacy chat prompt was ~3,150 tokens
+    assert conv.estimate_tokens(p) < 900                  # legacy chat prompt was ~3,150 tokens
     low = p.lower()
     assert "can't do here" in low and "see the screen" in low
     assert "you can see" not in low
@@ -271,3 +271,48 @@ def test_ollama_down_is_reported_not_crashed(app, monkeypatch):
     monkeypatch.setenv("PINPOINT_OLLAMA_URL", "http://127.0.0.1:9")
     s = json.loads(call(app, "/api/status").read())
     assert s["ollama"]["running"] is False and "isn't running" in s["ollama"]["error"]
+
+
+# ── builds: sandboxed preview and save ───────────────────────────────────────
+def test_preview_is_sandboxed_and_offline(app):
+    html = "<!doctype html><title>Snake</title><canvas></canvas><script>1</script>"
+    r = json.loads(call(app, "/api/preview", {"html": html}).read())
+    resp = call(app, r["url"], token=False)
+    assert resp.read().decode() == html
+    csp = resp.headers["Content-Security-Policy"]
+    assert csp.startswith("sandbox allow-scripts")            # opaque origin: can't reach the app or its token
+    assert "allow-same-origin" not in csp and "connect-src 'none'" in csp
+    assert "allow-top-navigation" not in csp and "allow-popups" not in csp
+
+
+def test_preview_needs_token_to_create(app):
+    with pytest.raises(urllib.error.HTTPError) as e:
+        call(app, "/api/preview", {"html": "<p>x</p>"}, token=False)
+    assert e.value.code == 403
+
+
+def test_save_writes_only_into_output_builds(app, tmp_path):
+    r = json.loads(call(app, "/api/save", {"html": "<p>hi</p>", "name": "../../evil name"}).read())
+    path = r["path"]
+    assert os.path.dirname(path).endswith(os.path.join("output", "builds"))
+    assert ".." not in os.path.basename(path) and open(path).read() == "<p>hi</p>"
+
+
+def test_model_preloads_when_ollama_appears_later(app):
+    time.sleep(0.5)                                          # let the start-up preload finish first
+    FakeOllama.log = []
+    app["app"].model_state = {"model": "", "state": "idle", "error": "", "load_seconds": None}
+    orig = FakeOllama.do_GET
+
+    def no_loaded(self):
+        if self.path == "/api/ps":
+            return self._json({"models": []})
+        return orig(self)
+    FakeOllama.do_GET = no_loaded
+    try:
+        s = json.loads(call(app, "/api/status").read())
+        assert s["model_state"]["state"] == "loading"
+        time.sleep(0.5)
+        assert any(p == "/api/generate" for p, _ in FakeOllama.log)
+    finally:
+        FakeOllama.do_GET = orig

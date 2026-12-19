@@ -147,8 +147,28 @@ async function openConversation(id) {
 function emptyState() {
   const d = el("div", "empty"); d.id = "empty";
   d.append(el("div", "empty-logo"), el("h1", null, "Hey CJ."),
-    el("p", null, "Ask anything, plan something, or paste code. PinPoint only talks here: it won't run anything or start tasks on its own."));
+    el("p", null, "Ask anything, or ask PinPoint to build something you can play right here. It won't start anything on its own."));
+  d.append(suggestions());
   return d;
+}
+
+const IDEAS = [
+  "Make me a snake game",
+  "Build a space shooter I can play with the arrow keys",
+  "Make a drum machine I can click to play beats",
+  "Make a particle fireworks show that follows my mouse",
+  "Build a reaction-time tester",
+  "Make a Minecraft trivia quiz",
+];
+function suggestions() {
+  const box = el("div", "chips");
+  const picks = [...IDEAS].sort(() => Math.random() - 0.5).slice(0, 4);
+  for (const idea of picks) {
+    const b = el("button", "chip", idea); b.type = "button";
+    b.onclick = () => { if (!state.busy) sendMessage(idea); };
+    box.append(b);
+  }
+  return box;
 }
 
 function newChat() {
@@ -181,11 +201,32 @@ function renderMarkdown(container, src) {
   parts.forEach((part, i) => {
     if (i % 2 === 1) {                                // fenced code
       const nl = part.indexOf("\n");
-      const code = nl >= 0 && /^[\w+#.-]*$/.test(part.slice(0, nl).trim()) ? part.slice(nl + 1) : part;
+      const first = nl >= 0 ? part.slice(0, nl).trim() : "";
+      const hasLang = nl >= 0 && /^[\w+#.-]*$/.test(first);
+      const code = hasLang ? part.slice(nl + 1) : part;
+      const closed = i < parts.length - 1;            // still streaming if there's no closing fence
       const pre = el("pre"); const c = el("code", null, code.replace(/\n$/, ""));
+      const bar = el("div", "codebar");
       const copy = el("button", "btn copy", "Copy"); copy.type = "button";
       copy.onclick = () => { navigator.clipboard.writeText(c.textContent); copy.textContent = "Copied"; setTimeout(() => (copy.textContent = "Copy"), 1200); };
-      pre.append(copy, c); container.append(pre);
+      const isHtml = /^html?$/i.test(first) || /^\s*(<!doctype html|<html)/i.test(code);
+      if (isHtml && closed) {
+        const run = el("button", "btn run", "▶ Run"); run.type = "button";
+        run.onclick = () => openPreview(c.textContent);
+        const save = el("button", "btn copy", "Save"); save.type = "button";
+        save.onclick = async () => {
+          try {
+            const r = await api("/api/save", { method: "POST", body: { html: c.textContent, name: guessName(c.textContent) } });
+            save.textContent = "Saved"; save.title = r.path;
+          } catch (e) { save.textContent = "Save failed"; save.title = e.message; }
+        };
+        const toggle = el("button", "btn copy", "Show code"); toggle.type = "button";
+        pre.classList.add("collapsed");
+        toggle.onclick = () => { const c2 = pre.classList.toggle("collapsed"); toggle.textContent = c2 ? "Show code" : "Hide code"; };
+        bar.append(run, save, toggle);
+      }
+      bar.append(copy);
+      pre.append(bar, c); container.append(pre);
       return;
     }
     for (const block of part.split(/\n{2,}/)) {
@@ -208,6 +249,30 @@ function renderMarkdown(container, src) {
     }
   });
 }
+
+function guessName(html) {
+  const m = /<title>([^<]{1,60})<\/title>/i.exec(html);
+  return m ? m[1].trim() : "Preview";
+}
+
+// ── live preview of things PinPoint builds (sandboxed, no network) ───────
+async function openPreview(html) {
+  const panel = $("preview");
+  try {
+    const r = await api("/api/preview", { method: "POST", body: { html } });
+    const frame = el("iframe");
+    frame.setAttribute("sandbox", "allow-scripts allow-pointer-lock");
+    frame.setAttribute("title", "Preview");
+    frame.src = r.url;
+    $("previewFrame").replaceChildren(frame);
+    $("previewTitle").textContent = guessName(html);
+    panel.classList.remove("hidden");
+    panel.dataset.html = html;
+    setTimeout(() => frame.focus(), 100);
+  } catch (e) { alert("Couldn't open the preview: " + e.message); }
+}
+$("previewClose").onclick = () => { $("preview").classList.add("hidden"); $("previewFrame").replaceChildren(); };
+$("previewReload").onclick = () => { const h = $("preview").dataset.html; if (h) openPreview(h); };
 
 function metaText(meta) {
   if (!meta) return "";
@@ -417,6 +482,7 @@ $("quit").onclick = async () => {
     $("speak").textContent = state.speak ? "🔊" : "🔈";
   } catch (_) {}
   if ("speechSynthesis" in window) speechSynthesis.getVoices();
+  $("messages").replaceChildren(emptyState());
   await refreshStatus();
   await loadHistory();
   $("input").focus();

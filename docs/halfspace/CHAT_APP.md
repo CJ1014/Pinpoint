@@ -54,6 +54,7 @@ Both apps produced the same kind of factual slip on the curveball question, so t
   - 🔈 reads replies aloud with a Windows voice. It starts speaking sentence by sentence while the reply is still streaming.
   - 🎤 is push-to-talk. It's off until allowed in Settings, because the browser sends the audio to Microsoft or Google for transcription.
 - **No autonomous actions:** no tools, no idle thoughts, no self-started tasks, no automatic `git pull`.
+- **Builds you can play:** ask for a game, animation, drum machine, quiz and so on. PinPoint writes one self-contained HTML file; **▶ Run** plays it in a preview panel, **Save** keeps it in `output/builds/`, and the code stays folded unless you open it. The preview is sandboxed: it gets a separate opaque origin with no network (`connect-src 'none'`), and has no access to the app, its token or your files. In the container test, the 8B model's first "make me a snake game" ran on the first try: a moving snake, food and a score. In the sandbox, fetch was blocked and access to the parent page was blocked.
 - **Shutdown:** Quit or Ctrl+C unloads the model, so the GPU memory is freed straight away.
 - **Security:**
   - The server listens on 127.0.0.1 only.
@@ -68,5 +69,6 @@ Code: `pinpoint/app/`. Tests: `tests/test_chat_app.py` (21 tests, including one 
 
 - It has not been run on Windows or on the GPU yet; the playtest is the first time.
 - Answer quality is the 8B model's. The app no longer makes it worse.
-- There are no tools in chat yet (no "build this file for me"). Adding them back is the next step, with each action shown and approved, never started automatically.
+- Builds run only inside the preview: they can't use the internet, files or other programs. Anything that touches the computer (running Python, writing project files) still needs a separate, approval-gated design; it isn't started automatically.
+- Build quality is the 8B model's: simple games work, while bigger ones usually need a follow-up message or two ("it doesn't move", "add walls").
 - 🎤 needs Edge or Chrome.

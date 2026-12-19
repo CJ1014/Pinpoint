@@ -39,7 +39,7 @@
       <div class="empty" id="empty">
         <div class="empty-logo" aria-hidden="true"></div>
         <h1>Hey CJ.</h1>
-        <p>Ask anything, plan something, or paste code. PinPoint only talks here: it won't run anything or start tasks on its own.</p>
+        <p>Ask anything, or ask PinPoint to build something you can play right here. It won't start anything on its own.</p>
       </div>
     </section>
 
@@ -52,6 +52,17 @@
     <div class="hint">Enter to send · Shift+Enter for a new line · Esc to stop</div>
   </main>
 </div>
+
+<aside class="preview hidden" id="preview" aria-label="Preview">
+  <div class="preview-bar">
+    <strong id="previewTitle">Preview</strong>
+    <span class="muted small">safe preview: no internet, no access to your files</span>
+    <span class="spacer"></span>
+    <button class="btn ghost" id="previewReload" type="button">Restart</button>
+    <button class="btn ghost" id="previewClose" type="button" aria-label="Close preview">✕</button>
+  </div>
+  <div class="preview-frame" id="previewFrame"></div>
+</aside>
 
 <dialog id="settings">
   <form method="dialog" class="settings">

@@ -28,7 +28,7 @@ from pinpoint.app import hardware, ollama, store
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 MAX_BODY = 256 * 1024
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
-       "connect-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; "
+       "connect-src 'self'; media-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; "
        "frame-ancestors 'none'; form-action 'none'")
 
 
@@ -44,6 +44,29 @@ def code_version() -> str:
         return "unknown"
 
 
+# Previews run model-written HTML. They are served with their own CSP *sandbox* (an opaque
+# origin: no access to this app, its token or its cookies, even if opened in a tab) and with
+# every network fetch blocked, so a preview can draw, animate and play sound but can't
+# reach the internet, this app's API or the computer's files.
+PREVIEW_CSP = ("sandbox allow-scripts allow-pointer-lock; default-src 'none'; "
+               "script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; "
+               "img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; "
+               "worker-src blob:; form-action 'none'; base-uri 'none'")
+MAX_PREVIEW = 512 * 1024
+MAX_PREVIEWS = 30
+
+
+def save_build(html: str, name: str) -> str:
+    """Writes a build to output/builds/ (only when CJ presses Save). Returns the file path."""
+    import re
+    from pinpoint.paths import output_dir
+    slug = re.sub(r"[^a-z0-9]+", "-", (name or "build").lower()).strip("-")[:40] or "build"
+    path = output_dir("builds", f"{slug}-{time.strftime('%Y%m%d-%H%M%S')}.html")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(html)
+    return path
+
+
 class AppState:
     def __init__(self):
         self.token = secrets.token_urlsafe(32)
@@ -55,6 +78,7 @@ class AppState:
         self.models_cache: list = []
         self.shutdown_cb = None
         self.version = "unknown"
+        self.previews: dict = {}
 
     # ── models ────────────────────────────────────────────────────────────
     def refresh_models(self) -> list:
@@ -111,6 +135,13 @@ class AppState:
         if out["selected"] in loaded and self.gpu_found:
             ms["gpu_fraction"] = loaded[out["selected"]]["gpu_fraction"]
         out["model_state"] = ms
+        # Ollama may have started after PinPoint: preload the model the first time we see it.
+        if out["ollama"]["running"] and out["selected"] and out["selected"] not in loaded:
+            with self.lock:
+                never_tried = self.model_state["model"] != out["selected"]
+            if never_tried:
+                self.warm(out["selected"])
+                out["model_state"] = {"model": out["selected"], "state": "loading", "error": "", "load_seconds": None}
         return out
 
 
@@ -173,6 +204,12 @@ def make_handler(app: AppState, port_ref: list):
                     html = f.read().replace("__PINPOINT_TOKEN__", app.token)
                 return self._send(200, html.encode("utf-8"), "text/html; charset=utf-8",
                                   {"Content-Security-Policy": CSP, "X-Frame-Options": "DENY"})
+            if path.startswith("/preview/"):
+                html = app.previews.get(path.rsplit("/", 1)[-1])
+                if html is None:
+                    return self._send(404, b"preview expired", "text/plain")
+                return self._send(200, html.encode("utf-8"), "text/html; charset=utf-8",
+                                  {"Content-Security-Policy": PREVIEW_CSP})
             if path.startswith("/static/"):
                 name = os.path.basename(path)
                 full = os.path.join(STATIC, name)
@@ -234,6 +271,20 @@ def make_handler(app: AppState, port_ref: list):
                     app.refresh_models()
                     app.warm(app.current_model())
                     return self._json(200, {"ok": True})
+                if path == "/api/preview":
+                    html = str(body.get("html", ""))
+                    if not html.strip() or len(html) > MAX_PREVIEW:
+                        return self._json(400, {"error": "nothing to preview, or too large"})
+                    pid = secrets.token_urlsafe(16)
+                    app.previews[pid] = html
+                    while len(app.previews) > MAX_PREVIEWS:
+                        app.previews.pop(next(iter(app.previews)))
+                    return self._json(200, {"id": pid, "url": f"/preview/{pid}"})
+                if path == "/api/save":
+                    html = str(body.get("html", ""))
+                    if not html.strip() or len(html) > MAX_PREVIEW:
+                        return self._json(400, {"error": "nothing to save, or too large"})
+                    return self._json(200, {"path": save_build(html, str(body.get("name", "")))})
                 if path == "/api/unload":
                     m = app.current_model()
                     if m:
