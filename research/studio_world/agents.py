@@ -140,4 +140,89 @@ class DiagnoseLearn(BayesFixed):
         return dict(self.p), [(action, c)]
 
 
-AGENTS = {"majority": Majority, "bayes_fixed": BayesFixed, "diagnose_learn": DiagnoseLearn}
+class Cognitive(DiagnoseLearn):
+    """First integrated agent (v0): world model + diagnosis + outcome learning + persistent memory.
+
+    Unlike DiagnoseLearn it is NOT given the finding -> fix table. It learns which
+    action resolves which diagnosis from outcomes, judged twice:
+      * shortly after the fix (did the component recover?);
+      * again later (did it stay recovered?).
+    So an apparent recovery that relapses, or a fix that causes later damage,
+    counts as a failure.
+
+    Memory is plain JSON, independent of any model, carried between sessions:
+      lessons: finding -> {action: [successes, tries]}   (persists: procedural knowledge)
+    Source reliabilities are NOT persisted. Each scenario re-randomises them, so
+    carrying them over would be remembering something no longer true.
+    """
+    name = "cognitive"
+    has_memory = True
+    CHECK_SOON, CHECK_LATE = 3, 9
+
+    def __init__(self, memory=None):
+        super().__init__()
+        mem = memory or {}
+        self.lessons: Dict[str, Dict[str, List[int]]] = {f: {a: list(v) for a, v in d.items()}
+                                                         for f, d in mem.get("lessons", {}).items()}
+        self.pending: List[dict] = []
+
+    def export_memory(self) -> dict:
+        return {"lessons": self.lessons, "format": "studio-cognitive-memory/1"}
+
+    def choose(self, finding: str) -> str:
+        stats = self.lessons.get(finding, {})
+        # Beta(1,1) posterior mean; untried actions score 0.5, so they get tried before a known failure
+        return max(FIX_ORDER, key=lambda a: ((stats.get(a, [0, 0])[0] + 1) / (stats.get(a, [0, 0])[1] + 2),
+                                             -FIX_ORDER.index(a)))
+
+    def record(self, finding, action, success):
+        st = self.lessons.setdefault(finding, {}).setdefault(action, [0, 0])
+        st[0] += int(success)
+        st[1] += 1
+
+    def review_outcomes(self, session):
+        keep = []
+        for pnd in self.pending:
+            age = session.tick - pnd["t"]
+            p = self.p.get(pnd["c"], 0.5)
+            pnd["worst_after_recovery"] = max(pnd.get("worst_after_recovery", 0.0), p) if pnd["stage"] == "late" else 0.0
+            if pnd["stage"] == "soon" and age >= self.CHECK_SOON:
+                if p < 0.3:
+                    pnd["stage"] = "late"
+                    keep.append(pnd)
+                else:
+                    self.record(pnd["f"], pnd["a"], False)
+            elif pnd["stage"] == "late" and age >= self.CHECK_LATE:
+                # Success only if it STAYED recovered for the whole window. Judging by the final
+                # state alone let the agent re-fix a relapse and score the original fix a success:
+                # a self-confirmed wrong lesson (found in the first learning run, 2026-12-19).
+                self.record(pnd["f"], pnd["a"], pnd["worst_after_recovery"] < 0.6)
+            else:
+                keep.append(pnd)
+        self.pending = keep
+
+    def step(self, obs, session):
+        self.recent = obs
+        self.filter(obs, session)
+        self.review_outcomes(session)
+        for c in session.components:
+            if self.p[c] < 0.2:
+                self.finding.pop(c, None)
+        c = self.upstream_target(session)
+        if not c or self.cool.get(c, 0) > session.tick:
+            return dict(self.p), []
+        if c not in self.finding:
+            self.cool[c] = session.tick + 1
+            return dict(self.p), [("investigate", c)]
+        f = self.finding[c]
+        if f == "nothing conclusive":
+            self.finding.pop(c, None)
+            self.cool[c] = session.tick + 1
+            return dict(self.p), [("investigate", c)]
+        action = self.choose(f)
+        self.pending.append({"c": c, "f": f, "a": action, "t": session.tick, "stage": "soon"})
+        self.cool[c] = session.tick + self.CHECK_SOON + 1
+        return dict(self.p), [(action, c)]
+
+
+AGENTS = {"majority": Majority, "bayes_fixed": BayesFixed, "diagnose_learn": DiagnoseLearn, "cognitive": Cognitive}

@@ -53,7 +53,7 @@ The **dev** and **held-out** profiles differ in component names, topology labels
 - Each decision is scored **before** it is applied:
   - **reasonable:** consistent with the ideal-observer posterior;
   - **correct:** consistent with the truth.
-- **Limitation:** the separation is enforced by convention and tests in one Python process. A process boundary (agents speaking JSON over a pipe) is the stronger version, and is planned before any sealed evaluation.
+- **The separation is now a process boundary** (see below). The in-process runner is kept for quick development runs.
 
 ## Baselines, dev profile (20 seeds per family)
 
@@ -73,6 +73,43 @@ Notable per family (down / wasted fixes / harmful fixes):
   Investigation costs a turn, and sometimes acting on good evidence is simply faster.
 
 Diagnose+learn learns source reliability **only from its own investigation results** (verified evidence), never from test labels.
+
+## Process isolation
+
+Agents now run in **their own process** (`agent_host.py`) and speak JSON lines over a pipe (`proc.py`). Before the agent module loads, a meta-path blocker refuses imports of the world, judge, scenarios and runner (tested). All an agent receives is:
+- the public architecture (components, dependencies, sources);
+- the clock;
+- observations;
+- the visible results of its own actions.
+
+## First integrated agent: learning from experience, with model-independent memory
+
+`Cognitive` (in `agents.py`) combines:
+- a per-component belief filter;
+- dependency-aware root-cause targeting;
+- investigation before action;
+- **outcome learning**: which fix resolves which diagnosis.
+
+It is *not* given the diagnosis→fix table. Outcomes are judged twice: soon after the fix, and again over a window. Its memory is plain JSON outside any model, carried between sessions through the process boundary. Per-scenario source reliabilities are deliberately *not* carried, because each studio re-randomises them.
+
+**An unfavourable result, kept:** the first version learned **"restart fixes flapping" (12 of 13 successes), which is wrong.** It re-restarted each relapse and judged only the final state, so each relapse confirmed the bad lesson. This is Reflexion-style self-confirmation, reproduced. Fix: a lesson counts as a success only if the component stayed recovered for the whole window. After the fix, all four learned lessons are correct.
+
+**Results** (simulated; `learning.py`, 6 sequences × 16 mixed scenarios, isolated process; `results/STUDIO_WORLD_LEARNING.json`):
+
+| | Carried memory | Fresh memory each scenario |
+|---|---|---|
+| Down-ticks per scenario, first half → second half | 14.5 → **13.6** | 15.3 → 20.7 |
+| Wrong-kind fixes, second half | **0.79** | 1.58 |
+| Harmful fixes, second half | **0.04** | 0.23 |
+
+**Transfer to the held-out profile** (unfamiliar names and parameters), memory learned on dev vs none: down-ticks **10.8** vs 21.3; wrong-kind fixes **0.31** vs 1.63; harmful **0** vs 0.31.
+
+**What this does and doesn't show:**
+- It shows a working mechanism: experience → verified lessons → better decisions in new sessions and unfamiliar layouts, with memory that survives handing over between processes.
+- It does **not** show general learning. With four fault kinds, "learning" means filling a small table, and transfer works because diagnoses use the same vocabulary across profiles.
+- Small samples, no confidence intervals yet, same author.
+
+The next tests need fault kinds the agent has never seen, diagnoses whose wording changes, and lessons that become outdated.
 
 ## Honest limitations of v0
 

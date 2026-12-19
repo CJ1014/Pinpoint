@@ -91,3 +91,40 @@ def test_baseline_ordering_on_dev():
     for name, cls in AG.AGENTS.items():
         tot[name] = sum(run_one(cls, f, s, "dev")["down_ticks"] for f in FAMILIES for s in range(4))
     assert tot["diagnose_learn"] < tot["bayes_fixed"] < tot["majority"]
+
+
+def test_agent_process_cannot_import_world_or_judge():
+    import subprocess, sys
+    code = ("import sys; sys.argv=['x','cognitive']\n"
+            "from research.studio_world import agent_host as H\n"
+            "sys.meta_path.insert(0, H._Block())\n"
+            "[sys.modules.pop(m, None) for m in H.BLOCKED]\n"
+            "bad = []\n"
+            "for m in H.BLOCKED:\n"
+            "    try:\n"
+            "        __import__(m); bad.append(m)\n"
+            "    except ImportError:\n"
+            "        pass\n"
+            "print('LEAK' if bad else 'SEALED', bad)\n")
+    r = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, timeout=60)
+    assert r.stdout.startswith("SEALED"), r.stdout + r.stderr
+
+
+def test_isolated_run_matches_scorecard_shape_and_memory_roundtrips():
+    from research.studio_world.proc import run_isolated
+    card, mem = run_isolated("cognitive", make("similar_symptoms", 3), 3)
+    assert set(card) >= {"down_ticks", "fix_wrong_kind", "harmful"}
+    assert mem["format"] == "studio-cognitive-memory/1" and isinstance(mem["lessons"], dict)
+    card2, mem2 = run_isolated("cognitive", make("similar_symptoms", 4), 4, mem)
+    assert mem2["lessons"].keys() >= mem["lessons"].keys()
+
+
+def test_relapse_is_not_learned_as_success():
+    from research.studio_world.proc import run_isolated
+    mem = None
+    for s in range(6):
+        _, mem = run_isolated("cognitive", make("concealed_recovery", s), s, mem)
+    st = mem["lessons"].get("flapping", {})
+    restart = st.get("restart", [0, 0])
+    assert restart[1] == 0 or restart[0] / restart[1] < 0.5       # restart only *looks* like it works
+    assert st.get("repair_config", [0, 0])[0] >= 1
