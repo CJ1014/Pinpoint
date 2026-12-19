@@ -23,7 +23,7 @@ from typing import Optional
 from urllib.parse import urlparse
 
 from pinpoint.app import conversation as conv
-from pinpoint.app import hardware, ollama, store
+from pinpoint.app import hardware, ollama, store, workspace
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 MAX_BODY = 256 * 1024
@@ -234,6 +234,14 @@ def make_handler(app: AppState, port_ref: list):
                     return self._json(200, store.list_conversations())
                 if path.startswith("/api/conversations/"):
                     return self._json(200, store.get(path.rsplit("/", 1)[-1]))
+                if path == "/api/workspace":
+                    return self._json(200, {"files": workspace.list_files(), "sandbox": workspace.sandbox_status()})
+                if path == "/api/workspace/file":
+                    from urllib.parse import parse_qs
+                    rel = (parse_qs(urlparse(self.path).query).get("path") or [""])[0]
+                    return self._json(200, {"path": rel, "content": workspace.read(rel)})
+            except workspace.WorkspaceError as e:
+                return self._json(400, {"error": str(e)})
             except KeyError:
                 return self._json(404, {"error": "not found"})
             return self._json(404, {"error": "not found"})
@@ -285,6 +293,14 @@ def make_handler(app: AppState, port_ref: list):
                     if not html.strip() or len(html) > MAX_PREVIEW:
                         return self._json(400, {"error": "nothing to save, or too large"})
                     return self._json(200, {"path": save_build(html, str(body.get("name", "")))})
+                if path == "/api/workspace/write":
+                    return self._json(200, workspace.write(str(body.get("path", "")), str(body.get("content", ""))))
+                if path == "/api/workspace/delete":
+                    workspace.delete(str(body.get("path", "")))
+                    return self._json(200, {"ok": True})
+                if path == "/api/run":
+                    return self._json(200, workspace.run_python(str(body.get("code", "")),
+                                                                str(body.get("filename", "") or "main.py")))
                 if path == "/api/unload":
                     m = app.current_model()
                     if m:
@@ -301,6 +317,8 @@ def make_handler(app: AppState, port_ref: list):
                     return self._chat(body)
             except ollama.OllamaError as e:
                 return self._json(503, {"error": str(e)})
+            except workspace.WorkspaceError as e:
+                return self._json(400, {"error": str(e)})
             except KeyError:
                 return self._json(404, {"error": "not found"})
             return self._json(404, {"error": "not found"})
@@ -322,7 +340,12 @@ def make_handler(app: AppState, port_ref: list):
                                                  "ollama pull llama3.1:8b"})
             settings = store.load_settings()
             convo = store.append(cid, "user", text)
-            messages = conv.build_messages(conv.system_prompt(settings.get("about_me", "")), convo["messages"])
+            try:
+                files = [f["path"] for f in workspace.list_files()]
+            except Exception:
+                files = []
+            messages = conv.build_messages(conv.system_prompt(settings.get("about_me", ""), files=files),
+                                           convo["messages"])
 
             self.send_response(200)
             self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")

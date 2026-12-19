@@ -49,7 +49,7 @@ def test_embedding_models_are_hidden():
 # ── prompt and context ───────────────────────────────────────────────────────
 def test_system_prompt_is_short_and_honest():
     p = conv.system_prompt()
-    assert conv.estimate_tokens(p) < 900                  # legacy chat prompt was ~3,150 tokens
+    assert conv.estimate_tokens(p) < 1100                 # legacy chat prompt was ~3,150 tokens
     low = p.lower()
     assert "can't do here" in low and "see the screen" in low
     assert "you can see" not in low
@@ -316,3 +316,60 @@ def test_model_preloads_when_ollama_appears_later(app):
         assert any(p == "/api/generate" for p, _ in FakeOllama.log)
     finally:
         FakeOllama.do_GET = orig
+
+
+# ── workspace files and sandboxed Python ─────────────────────────────────────
+def test_workspace_write_read_delete(app):
+    r = json.loads(call(app, "/api/workspace/write", {"path": "tools/dice.py", "content": "print(4)"}).read())
+    assert r == {"path": "tools/dice.py", "replaced": False, "bytes": 8}
+    w = json.loads(call(app, "/api/workspace").read())
+    assert [f["path"] for f in w["files"]] == ["tools/dice.py"]
+    f = json.loads(call(app, "/api/workspace/file?path=tools/dice.py").read())
+    assert f["content"] == "print(4)"
+    call(app, "/api/workspace/delete", {"path": "tools/dice.py"}).read()
+    assert json.loads(call(app, "/api/workspace").read())["files"] == []
+
+
+@pytest.mark.parametrize("bad", ["../escape.py", "/etc/passwd", "C:/Windows/x.txt", "audit/log.jsonl",
+                                 "pinpoint_permissions.json", ".env", "emergency_stop.json"])
+def test_workspace_refuses_unsafe_paths(app, bad):
+    with pytest.raises(urllib.error.HTTPError) as e:
+        call(app, "/api/workspace/write", {"path": bad, "content": "x"})
+    assert e.value.code == 400
+
+
+def test_workspace_needs_token(app):
+    for path, body in (("/api/workspace/write", {"path": "a.txt", "content": "x"}), ("/api/run", {"code": "print(1)"})):
+        with pytest.raises(urllib.error.HTTPError) as e:
+            call(app, path, body, token=False)
+        assert e.value.code == 403
+
+
+def test_emergency_stop_blocks_writes_and_runs(app):
+    from pinpoint.security import emergency_stop
+    emergency_stop.engage("test", source="test")
+    try:
+        for path, body in (("/api/workspace/write", {"path": "a.txt", "content": "x"}),
+                           ("/api/run", {"code": "print(1)"})):
+            with pytest.raises(urllib.error.HTTPError) as e:
+                call(app, path, body)
+            assert e.value.code == 400 and "emergency stop" in json.loads(e.value.read())["error"]
+    finally:
+        emergency_stop.reset_for_tests()
+
+
+def test_run_python_in_sandbox_or_refuse(app):
+    from pinpoint import sandbox
+    call(app, "/api/workspace/write", {"path": "data.txt", "content": "abc"}).read()
+    code = ("import urllib.request\nprint(open('data.txt').read().upper())\nopen('made.txt','w').write('ok')\n"
+            "try:\n    urllib.request.urlopen('http://example.com', timeout=3); print('NET')\n"
+            "except Exception:\n    print('offline')\n")
+    if not sandbox.available():
+        with pytest.raises(urllib.error.HTTPError) as e:
+            call(app, "/api/run", {"code": code, "filename": "t.py"})
+        assert "sandbox" in json.loads(e.value.read())["error"]          # fails closed, never runs on the host
+        return
+    r = json.loads(call(app, "/api/run", {"code": code, "filename": "t.py"}).read())
+    assert r["ok"] and r["stdout"].split() == ["ABC", "offline"] and r["files_changed"] == ["made.txt"]
+    names = [f["path"] for f in json.loads(call(app, "/api/workspace").read())["files"]]
+    assert "made.txt" in names and "t.py" not in names                    # Run doesn't save the script itself

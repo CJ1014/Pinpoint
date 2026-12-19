@@ -205,14 +205,24 @@ function renderMarkdown(container, src) {
       const hasLang = nl >= 0 && /^[\w+#.-]*$/.test(first);
       const code = hasLang ? part.slice(nl + 1) : part;
       const closed = i < parts.length - 1;            // still streaming if there's no closing fence
+      const fileName = fileBefore(parts[i - 1] || "");
       const pre = el("pre"); const c = el("code", null, code.replace(/\n$/, ""));
       const bar = el("div", "codebar");
+      if (fileName) bar.append(el("span", "fname", fileName));
       const copy = el("button", "btn copy", "Copy"); copy.type = "button";
       copy.onclick = () => { navigator.clipboard.writeText(c.textContent); copy.textContent = "Copied"; setTimeout(() => (copy.textContent = "Copy"), 1200); };
       const isHtml = /^html?$/i.test(first) || /^\s*(<!doctype html|<html)/i.test(code);
-      if (isHtml && closed) {
+      const isPy = /^(python|py|python3)$/i.test(first) || /\.py$/i.test(fileName || "");
+      if (closed && (isHtml || isPy)) {
         const run = el("button", "btn run", "▶ Run"); run.type = "button";
-        run.onclick = () => openPreview(c.textContent);
+        run.onclick = () => isHtml ? openPreview(c.textContent) : runPython(c.textContent, fileName, pre, run);
+        bar.append(run);
+      }
+      if (closed && fileName) {
+        const save = el("button", "btn copy", `Save ${fileName.split("/").pop()}`); save.type = "button";
+        save.onclick = () => saveToWorkspace(fileName, c.textContent, save);
+        bar.append(save);
+      } else if (closed && isHtml) {
         const save = el("button", "btn copy", "Save"); save.type = "button";
         save.onclick = async () => {
           try {
@@ -220,10 +230,13 @@ function renderMarkdown(container, src) {
             save.textContent = "Saved"; save.title = r.path;
           } catch (e) { save.textContent = "Save failed"; save.title = e.message; }
         };
+        bar.append(save);
+      }
+      if (closed && isHtml) {
         const toggle = el("button", "btn copy", "Show code"); toggle.type = "button";
         pre.classList.add("collapsed");
         toggle.onclick = () => { const c2 = pre.classList.toggle("collapsed"); toggle.textContent = c2 ? "Show code" : "Hide code"; };
-        bar.append(run, save, toggle);
+        bar.append(toggle);
       }
       bar.append(copy);
       pre.append(bar, c); container.append(pre);
@@ -248,6 +261,157 @@ function renderMarkdown(container, src) {
       }
     }
   });
+}
+
+// "File: name.ext" on the last line before a code block names the file it belongs to.
+function fileBefore(text) {
+  const lines = text.trimEnd().split("\n");
+  const last = (lines[lines.length - 1] || "").trim();
+  const m = /^(?:[#>*_\s]*)(?:file(?:name)?|path)\s*[:=]\s*[*_`]*([\w][\w ./-]{0,120}?\.[A-Za-z0-9]{1,8})[*_`]*\s*$/i.exec(last);
+  return m ? m[1].trim() : "";
+}
+
+// ── workspace: save files, run Python (each only when CJ presses the button) ─
+function lineDiff(a, b) {
+  const A = a.split("\n"), B = b.split("\n");
+  if (A.length * B.length > 4e6) return null;
+  const n = A.length, m = B.length, L = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+    L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const out = []; let i = 0, j = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && A[i] === B[j]) { out.push([" ", A[i]]); i++; j++; }
+    else if (i < n && (j >= m || L[i + 1][j] >= L[i][j + 1])) { out.push(["-", A[i]]); i++; }
+    else { out.push(["+", B[j]]); j++; }
+  }
+  return out;
+}
+
+function confirmDialog(title, summary, diff) {
+  return new Promise((resolve) => {
+    const d = $("confirmDlg");
+    $("confirmTitle").textContent = title; $("confirmSummary").textContent = summary;
+    const pre = $("confirmDiff"); pre.replaceChildren();
+    if (diff) {
+      // show changed lines with 2 lines of context
+      const keep = diff.map((x, k) => x[0] !== " " || diff.slice(Math.max(0, k - 2), k + 3).some((y) => y[0] !== " "));
+      let skipped = false;
+      diff.forEach(([t, line], k) => {
+        if (!keep[k]) { if (!skipped) { pre.append(el("div", "dl skip", "…")); skipped = true; } return; }
+        skipped = false;
+        pre.append(el("div", "dl " + (t === "+" ? "add" : t === "-" ? "del" : ""), `${t} ${line}`));
+      });
+    }
+    pre.classList.toggle("hidden", !diff);
+    d.returnValue = "";
+    d.onclose = () => resolve(d.returnValue === "ok");
+    d.showModal();
+  });
+}
+
+async function saveToWorkspace(path, content, btn) {
+  try {
+    let old = null;
+    try { old = (await api(`/api/workspace/file?path=${encodeURIComponent(path)}`)).content; } catch (_) {}
+    if (old !== null) {
+      if (old === content) { btn.textContent = "No changes"; return; }
+      const diff = lineDiff(old, content);
+      const add = diff ? diff.filter((x) => x[0] === "+").length : 0, del = diff ? diff.filter((x) => x[0] === "-").length : 0;
+      const ok = await confirmDialog(`Change ${path}?`,
+        diff ? `${add} line(s) added, ${del} removed. This replaces the file in the workspace.` : "This replaces the whole file in the workspace.", diff);
+      if (!ok) return;
+    }
+    await api("/api/workspace/write", { method: "POST", body: { path, content } });
+    btn.textContent = old === null ? "Saved ✓" : "Updated ✓";
+    loadWorkspace();
+  } catch (e) { btn.textContent = "Save failed"; btn.title = e.message; alert(e.message); }
+}
+
+async function runPython(code, fileName, anchor, btn) {
+  const name = fileName || "main.py";
+  btn.disabled = true; btn.textContent = "Running…";
+  const card = el("div", "runcard");
+  anchor.after(card);
+  card.append(el("div", "muted small", `Running ${name} in the sandbox…`));
+  try {
+    const r = await api("/api/run", { method: "POST", body: { code, filename: name } });
+    card.replaceChildren();
+    card.classList.toggle("fail", !r.ok);
+    const head = r.timed_out ? "stopped: took longer than 30 seconds" : r.ok ? "finished" : `failed (exit code ${r.exit_code})`;
+    card.append(el("div", "runhead", `${name} ${head} · ${r.seconds}s · sandbox`));
+    if (r.stdout) card.append(el("pre", "out", r.stdout));
+    if (r.stderr) card.append(el("pre", "err", r.stderr));
+    if (r.error) card.append(el("pre", "err", r.error));
+    if (!r.stdout && !r.stderr && r.ok) card.append(el("div", "muted small", "(no output)"));
+    if (r.files_changed && r.files_changed.length) {
+      const f = el("div", "small"); f.append("Files written: ");
+      for (const p of r.files_changed) { const b = el("button", "chip small", p); b.type = "button"; b.onclick = () => openFile(p); f.append(b, " "); }
+      card.append(f);
+      loadWorkspace();
+    }
+    const send = el("button", "btn copy", r.ok ? "Send output to PinPoint" : "Ask PinPoint to fix it"); send.type = "button";
+    send.onclick = () => {
+      if (state.busy) return;
+      const out = (r.stdout || "").slice(-3000), err = (r.stderr || r.error || "").slice(-3000);
+      const msg = r.ok ? `I ran ${name}. Output:\n\`\`\`\n${out || "(no output)"}\n\`\`\``
+        : `I ran ${name} and it failed${r.timed_out ? " (timed out after 30 seconds)" : ""}:\n\`\`\`\n${err || out}\n\`\`\`\nPlease fix it and send the whole file again.`;
+      sendMessage(msg);
+    };
+    card.append(send);
+  } catch (e) {
+    card.replaceChildren(el("div", "runhead", "Couldn't run it"), el("p", "small", e.message));
+    card.classList.add("fail");
+  } finally { btn.disabled = false; btn.textContent = "▶ Run again"; }
+}
+
+async function loadWorkspace() {
+  try {
+    const w = await api("/api/workspace");
+    const list = $("files"); list.replaceChildren();
+    $("filesHead").textContent = `Workspace (${w.files.length})`;
+    for (const f of w.files.slice(0, 60)) {
+      const b = el("button", "open", f.path); b.type = "button"; b.title = `${f.size} bytes`;
+      b.onclick = () => openFile(f.path);
+      const item = el("div", "item"); item.append(b); list.append(item);
+    }
+    if (!w.files.length) list.append(el("div", "muted small pad", "Files PinPoint makes appear here."));
+    state.sandbox = w.sandbox;
+  } catch (_) {}
+}
+
+async function openFile(path) {
+  try {
+    const f = await api(`/api/workspace/file?path=${encodeURIComponent(path)}`);
+    $("fileTitle").textContent = path;
+    $("fileBody").textContent = f.content;
+    const acts = $("fileActions"); acts.replaceChildren();
+    if (/\.py$/i.test(path)) {
+      const run = el("button", "btn run", "▶ Run"); run.type = "button";
+      run.onclick = () => { $("fileDlg").close(); const box = $("messages"); const anchor = el("div"); box.append(anchor);
+        runPython(f.content, path, anchor, el("button")); box.scrollTop = box.scrollHeight; };
+      acts.append(run);
+    }
+    if (/\.html?$/i.test(path)) {
+      const pv = el("button", "btn run", "▶ Preview"); pv.type = "button";
+      pv.onclick = () => { $("fileDlg").close(); openPreview(f.content); };
+      acts.append(pv);
+    }
+    const ask = el("button", "btn", "Ask PinPoint about it"); ask.type = "button";
+    ask.onclick = () => {
+      $("fileDlg").close();
+      const lang = (path.split(".").pop() || "").toLowerCase();
+      $("input").value = `Here's ${path}:\n\`\`\`${lang}\n${f.content.slice(0, 12000)}\n\`\`\`\n`;
+      autosize(); $("input").focus();
+    };
+    const del = el("button", "btn ghost", "Delete"); del.type = "button";
+    del.onclick = async () => {
+      if (!confirm(`Delete ${path} from the workspace?`)) return;
+      await api("/api/workspace/delete", { method: "POST", body: { path } });
+      $("fileDlg").close(); loadWorkspace();
+    };
+    acts.append(ask, el("span", "spacer"), del);
+    $("fileDlg").showModal();
+  } catch (e) { alert(e.message); }
 }
 
 function guessName(html) {
@@ -485,5 +649,6 @@ $("quit").onclick = async () => {
   $("messages").replaceChildren(emptyState());
   await refreshStatus();
   await loadHistory();
+  loadWorkspace();
   $("input").focus();
 })();

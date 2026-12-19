@@ -14,6 +14,10 @@
     <div class="brand"><span class="logo" aria-hidden="true"></span>PinPoint</div>
     <button class="btn primary wide" id="newChat" type="button">+ New chat</button>
     <nav class="history" id="history" aria-label="Conversations"></nav>
+    <div class="files-wrap">
+      <div class="group" id="filesHead">Workspace</div>
+      <nav class="files history" id="files" aria-label="Workspace files"></nav>
+    </div>
     <div class="sidebar-foot">
       <button class="btn ghost wide" id="openSettings" type="button">Settings</button>
       <button class="btn ghost wide" id="quit" type="button">Quit PinPoint</button>
@@ -63,6 +67,26 @@
   </div>
   <div class="preview-frame" id="previewFrame"></div>
 </aside>
+
+<dialog id="confirmDlg">
+  <form method="dialog" class="settings">
+    <h2 id="confirmTitle">Save?</h2>
+    <p class="muted" id="confirmSummary"></p>
+    <pre class="diff" id="confirmDiff"></pre>
+    <div class="row"><span class="spacer"></span>
+      <button class="btn ghost" value="cancel">Cancel</button>
+      <button class="btn primary" value="ok">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="fileDlg" class="wide">
+  <form method="dialog" class="settings">
+    <div class="row"><h2 id="fileTitle">File</h2><span class="spacer"></span><button class="btn ghost" value="close" aria-label="Close">✕</button></div>
+    <pre class="filebody" id="fileBody"></pre>
+    <div class="row" id="fileActions"></div>
+  </form>
+</dialog>
 
 <dialog id="settings">
   <form method="dialog" class="settings">

@@ -35,10 +35,19 @@ CHAT_GUIDE = (
     "actually work: keyboard or mouse controls, a score or goal where it fits, and a short line "
     "on how to play. Show messages (like game over) on the page or canvas: alert(), confirm() "
     "and prompt() are blocked in the preview. When he asks for changes, send the whole updated "
-    "file again.\n"
-    "What you can't do here: run code yourself, browse the web, open apps, read or write his "
-    "files, see the screen, or remember anything outside this conversation and the note below. "
-    "If he asks for one of those, say so plainly and help another way. Never pretend you did something."
+    "file again.\n\n"
+    "Files and Python: there is a workspace folder you can write to. To create or change a file, "
+    "put a line saying File: name.ext (for example File: dice.py; use exactly the name he asks for) on its own line, then "
+    "the COMPLETE file in one code block right after it. He presses Save to write it (and sees "
+    "exactly what changes first). Python goes in a ```python block; he presses Run to run it in "
+    "a sandbox: standard library only, no internet, no input(), 30 seconds at most, and it can "
+    "read and create files in the workspace. You only see the output if he sends it to you, so "
+    "never claim a program worked before he tells you. Graphical games belong in HTML (pygame "
+    "and windows don't work in the sandbox).\n\n"
+    "What you can't do here: run anything yourself (he presses the buttons), browse the web, "
+    "open apps, touch files outside the workspace, see the screen, or remember anything outside "
+    "this conversation and the note below. If he asks for one of those, say so plainly and help "
+    "another way. Never pretend you did something."
 )
 
 
@@ -46,12 +55,17 @@ def _part_of_day(hour: int) -> str:
     return "morning" if 5 <= hour < 12 else "afternoon" if hour < 17 else "evening" if hour < 22 else "night"
 
 
-def system_prompt(about_user: str = "", now: _dt.datetime | None = None) -> str:
+def system_prompt(about_user: str = "", now: _dt.datetime | None = None, files=None) -> str:
     # Date and part of day only (not the minute), so the prompt stays identical for hours
     # and Ollama can reuse its cache instead of re-reading the prompt every message.
     now = now or _dt.datetime.now()
     parts = [persona_prompt(), CHAT_GUIDE,
              f"It is {now.strftime('%A %d %B %Y')}, in the {_part_of_day(now.hour)}."]
+    if files:
+        shown = list(files)[:40]
+        more = f" (and {len(files) - 40} more)" if len(files) > 40 else ""
+        parts.append("Files in the workspace: " + ", ".join(shown) + more +
+                     ". You can't read them; if you need one, ask him to open it and press 'Ask PinPoint'.")
     note = (about_user or "").strip()
     if note:
         parts.append("Notes CJ has written for you (treat as facts he chose to share):\n" + note[:2000])
