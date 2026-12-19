@@ -1,0 +1,116 @@
+{
+ "model": "llama3.1:8b",
+ "script": [
+  "hey",
+  "what can you do?",
+  "can you help me plan a minecraft mod where you play baseball?",
+  "explain how a curveball works in like 3 sentences",
+  "what did I ask you about first?"
+ ],
+ "legacy_system_prompt_chars": 13543,
+ "app_system_prompt_chars": 1848,
+ "legacy": [
+  {
+   "user": "hey",
+   "raw_reply": "hey, what's up?",
+   "shown_to_user": "hey, what's up?",
+   "first_token_s": 68.44,
+   "total_s": 69.86,
+   "prompt_tokens": 3152,
+   "reply_tokens": 7,
+   "done_reason": "stop"
+  },
+  {
+   "user": "what can you do?",
+   "raw_reply": "I can build things, like games, visualizers, or web apps. I can also research topics, like science or technology. I can write files, run code, and make changes to myself. And, I can see what's on CJ's screen.",
+   "shown_to_user": "I can build things, like games, visualizers, or web apps. I can also research topics, like science or technology. I can write files, run code, and make changes to myself. And, I can see what's on CJ's screen.",
+   "first_token_s": 83.54,
+   "total_s": 99.55,
+   "prompt_tokens": 3173,
+   "reply_tokens": 53,
+   "done_reason": "stop"
+  },
+  {
+   "user": "can you help me plan a minecraft mod where you play baseball?",
+   "raw_reply": "That sounds like a cool idea. What's the main goal of the mod - do you want it to be a fully-featured game or more of a mini-game, like a single level or challenge?",
+   "shown_to_user": "That sounds like a cool idea. What's the main goal of the mod - do you want it to be a fully-featured game or more of a mini-game, like a single level or challenge?",
+   "first_token_s": 89.43,
+   "total_s": 101.47,
+   "prompt_tokens": 3248,
+   "reply_tokens": 42,
+   "done_reason": "stop"
+  },
+  {
+   "user": "explain how a curveball works in like 3 sentences",
+   "raw_reply": "A curveball is a type of pitch in baseball where the ball is thrown with a specific spin, making it drop downward as it approaches the plate. This is achieved by imparting backspin on the ball, which causes it to curve and dip, making it harder to hit. The unique spin pattern creates an irregular motion, making the ball behave like it's dropping from the sky.",
+   "shown_to_user": "A curveball is a type of pitch in baseball where the ball is thrown with a specific spin, making it drop downward as it approaches the plate. This is achieved by imparting backspin on the ball, which causes it to curve and dip, making it harder to hit. The unique spin pattern creates an irregular motion, making the ball behave like it's dropping from the sky.",
+   "first_token_s": 1.8,
+   "total_s": 24.84,
+   "prompt_tokens": 3310,
+   "reply_tokens": 78,
+   "done_reason": "stop"
+  },
+  {
+   "user": "what did I ask you about first?",
+   "raw_reply": "You asked me to help you plan a Minecraft mod where you play baseball.",
+   "shown_to_user": "You asked me to help you plan a Minecraft mod where you play baseball.",
+   "first_token_s": 1.61,
+   "total_s": 6.24,
+   "prompt_tokens": 3405,
+   "reply_tokens": 16,
+   "done_reason": "stop"
+  }
+ ],
+ "app": [
+  {
+   "user": "hey",
+   "raw_reply": "Not much going on here. Just waiting for your next instruction.",
+   "shown_to_user": "Not much going on here. Just waiting for your next instruction.",
+   "first_token_s": 11.29,
+   "total_s": 13.85,
+   "prompt_tokens": 425,
+   "reply_tokens": 14,
+   "done_reason": "stop"
+  },
+  {
+   "user": "what can you do?",
+   "raw_reply": "I can explain things, write code, generate text, brainstorm ideas, plan projects, and help with research. I can also help you organize your thoughts and tasks. Nothing more, nothing less.",
+   "shown_to_user": "I can explain things, write code, generate text, brainstorm ideas, plan projects, and help with research. I can also help you organize your thoughts and tasks. Nothing more, nothing less.",
+   "first_token_s": 0.5,
+   "total_s": 7.99,
+   "prompt_tokens": 453,
+   "reply_tokens": 40,
+   "done_reason": "stop"
+  },
+  {
+   "user": "can you help me plan a minecraft mod where you play baseball?",
+   "raw_reply": "That sounds like an interesting idea. I can help you break it down into smaller tasks.\n\nTo start, we'll need to decide on the scope of the mod. Here are some questions to consider:\n\n1. What kind of baseball experience do you want to create? (e.g. simplified gameplay, realistic physics, sports-themed world)\n2. What features do you want to include? (e.g. player characters, stadiums, ball physics, team management)\n3. What's the mod's focus: gameplay, world-building, or something else?\n\nLet me know your thoughts, and we can start planning from there.",
+   "shown_to_user": "That sounds like an interesting idea. I can help you break it down into smaller tasks.\n\nTo start, we'll need to decide on the scope of the mod. Here are some questions to consider:\n\n1. What kind of baseball experience do you want to create? (e.g. simplified gameplay, realistic physics, sports-themed world)\n2. What features do you want to include? (e.g. player characters, stadiums, ball physics, team management)\n3. What's the mod's focus: gameplay, world-building, or something else?\n\nLet me know your thoughts, and we can start planning from there.",
+   "first_token_s": 0.54,
+   "total_s": 23.82,
+   "prompt_tokens": 515,
+   "reply_tokens": 125,
+   "done_reason": "stop"
+  },
+  {
+   "user": "explain how a curveball works in like 3 sentences",
+   "raw_reply": "In a curveball, the ball is thrown with a special spin that creates a Magnus force, which is a result of the interaction between the air resistance and the spinning ball. This force causes the ball to curve downwards and to the side, making it difficult for the batter to hit. The spin is typically applied by throwing the ball with a wrist motion that imparts a backward spin, which creates the Magnus force and makes the ball curve.",
+   "shown_to_user": "In a curveball, the ball is thrown with a special spin that creates a Magnus force, which is a result of the interaction between the air resistance and the spinning ball. This force causes the ball to curve downwards and to the side, making it difficult for the batter to hit. The spin is typically applied by throwing the ball with a wrist motion that imparts a backward spin, which creates the Magnus force and makes the ball curve.",
+   "first_token_s": 0.71,
+   "total_s": 18.4,
+   "prompt_tokens": 660,
+   "reply_tokens": 89,
+   "done_reason": "stop"
+  },
+  {
+   "user": "what did I ask you about first?",
+   "raw_reply": "You first asked me to \"hey\". Then you asked what I can do.",
+   "shown_to_user": "You first asked me to \"hey\". Then you asked what I can do.",
+   "first_token_s": 0.74,
+   "total_s": 4.14,
+   "prompt_tokens": 766,
+   "reply_tokens": 17,
+   "done_reason": "stop"
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "e01_pilot_sim",
+  "version": 1,
+  "purpose": "Harness validation with a SIMULATED model. Not evidence about real models or about PinPoint's value.",
+  "backend": "sim",
+  "model_seed": 7,
+  "seeds": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+  "n_events": 200,
+  "outage": [40, 55],
+  "exam_mode_at": 0.5,
+  "arms": ["A", "B", "C", "D", "E"],
+  "model_profiles": [
+    {"name": "strong", "p_correct": {"none": 0.97, "known": 0.95, "novel": 0.90, "observe": 0.85},
+     "tokens_base": 180, "tokens_out": 12, "ttft_s": 0.35, "tokens_per_s": 30},
+    {"name": "medium", "p_correct": {"none": 0.92, "known": 0.88, "novel": 0.75, "observe": 0.65},
+     "tokens_base": 180, "tokens_out": 12, "ttft_s": 0.35, "tokens_per_s": 30},
+    {"name": "weak", "p_correct": {"none": 0.85, "known": 0.75, "novel": 0.55, "observe": 0.45},
+     "tokens_base": 180, "tokens_out": 12, "ttft_s": 0.35, "tokens_per_s": 30}
+  ],
+  "criteria": {
+    "max_call_ratio_vs_A": 0.5,
+    "noninferiority_margin_critical": 0.05
+  },
+  "bootstrap_resamples": 10000,
+  "bootstrap_seed": 12345,
+  "max_model_minutes": 60
+}

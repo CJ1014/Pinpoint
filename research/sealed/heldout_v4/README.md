@@ -1,0 +1,1 @@
+Sealed held-out v4: frozen before any kernel v2.2 code. Run once with evaluation/evaluator.py. Written by the same author as the kernel (known limitation). Move to the private evaluation repository once it exists.

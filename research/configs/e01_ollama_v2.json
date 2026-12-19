@@ -1,0 +1,20 @@
+{
+  "name": "e01_ollama_v2",
+  "version": 1,
+  "purpose": "OPTIONAL Round 4 run: kernel v2 vs v1 and baselines with a REAL local model on the held-out v2 distribution. Only with budget left inside the approved ~95 GPU-minutes.",
+  "backend": "ollama",
+  "ollama_url": "http://127.0.0.1:11434",
+  "scenario": "v2_heldout",
+  "seeds": [5000, 5001, 5002, 5003, 5004],
+  "n_events": 200,
+  "arms": ["A", "C", "D", "E", "E2"],
+  "criteria": {
+    "max_call_ratio_vs_A": 0.5,
+    "noninferiority_margin_critical": 0.05,
+    "max_human_contact_rate": 0.05
+  },
+  "bootstrap_resamples": 10000,
+  "bootstrap_seed": 12345,
+  "max_model_minutes": 20,
+  "max_gpu_temp_c": 83
+}

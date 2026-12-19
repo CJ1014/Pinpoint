@@ -1,0 +1,104 @@
+{
+ "learning": {
+  "carried": {
+   "down_ticks": {
+    "first_half": 14.458,
+    "second_half": 13.583
+   },
+   "fix_wrong_kind": {
+    "first_half": 0.979,
+    "second_half": 0.792
+   },
+   "harmful": {
+    "first_half": 0.104,
+    "second_half": 0.042
+   },
+   "fix_on_up": {
+    "first_half": 0.083,
+    "second_half": 0.021
+   }
+  },
+  "fresh": {
+   "down_ticks": {
+    "first_half": 15.292,
+    "second_half": 20.667
+   },
+   "fix_wrong_kind": {
+    "first_half": 1.062,
+    "second_half": 1.583
+   },
+   "harmful": {
+    "first_half": 0.125,
+    "second_half": 0.229
+   },
+   "fix_on_up": {
+    "first_half": 0.083,
+    "second_half": 0.062
+   }
+  }
+ },
+ "transfer": {
+  "with_dev_memory": {
+   "down_ticks": 10.812,
+   "fix_wrong_kind": 0.312,
+   "harmful": 0,
+   "fix_on_up": 0.25
+  },
+  "no_memory": {
+   "down_ticks": 21.312,
+   "fix_wrong_kind": 1.625,
+   "harmful": 0.312,
+   "fix_on_up": 0.125
+  }
+ },
+ "lessons_learned": {
+  "flapping": {
+   "restart": [
+    0,
+    2
+   ],
+   "rollback": [
+    0,
+    1
+   ],
+   "clear_disk": [
+    0,
+    1
+   ],
+   "repair_config": [
+    2,
+    2
+   ]
+  },
+  "crash": {
+   "restart": [
+    7,
+    10
+   ]
+  },
+  "bad update": {
+   "restart": [
+    0,
+    1
+   ],
+   "rollback": [
+    1,
+    1
+   ]
+  },
+  "disk full": {
+   "restart": [
+    0,
+    1
+   ],
+   "rollback": [
+    0,
+    1
+   ],
+   "clear_disk": [
+    5,
+    5
+   ]
+  }
+ }
+}
